@@ -1,0 +1,1 @@
+1.9.6: each battery keeps its own reports, browse them from the battery button in Reports; share reports with another phone (send and receive buttons in Settings › Computer); values follow the app language direction; clearer daily battery row.

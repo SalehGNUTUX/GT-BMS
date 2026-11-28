@@ -1,0 +1,1 @@
+1.9.6 : chaque batterie garde ses propres rapports, à parcourir depuis le bouton batterie des Rapports ; partage des rapports avec un autre téléphone (boutons envoyer et recevoir dans Réglages › Ordinateur) ; les valeurs suivent le sens de la langue de l'appli ; ligne batterie du rapport du jour plus claire.
