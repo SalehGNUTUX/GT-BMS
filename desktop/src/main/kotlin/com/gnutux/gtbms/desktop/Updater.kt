@@ -138,7 +138,8 @@ object Updater {
         file.setExecutable(true)
         // Try it first: a file that does not start is never put in place
         val out = run(listOf(file.absolutePath, "--version"), 90)
-        if (out == null || !out.contains(r.version)) return State.Failed(Tr["updNoStart"], r)
+        if (!out.first || !out.second.contains(r.version))
+            return State.Failed(Tr["updNoStart"] + (out.second.lines().lastOrNull { it.isNotBlank() }?.let { "\n" + it.take(300) } ?: ""), r)
         val target = File(System.getenv("APPIMAGE"))
         Files.copy(target.toPath(), File(dir, "previous.AppImage").toPath(), StandardCopyOption.REPLACE_EXISTING)
         // Same folder, then a rename: the running copy is never half written
@@ -167,9 +168,18 @@ object Updater {
         return State.Done(r, listOf("/opt/gt-bms-desktop/bin/gt-bms-desktop"))
     }
 
+    /**
+     * A clean process for another copy of the program: the jpackage launcher marks its children
+     * with _JPACKAGE_LAUNCHER (they then skip their own setup and do not start the app), and the
+     * AppImage runtime with APPIMAGE/APPDIR (they would point at this copy).
+     */
+    private fun fresh(cmd: List<String>) = ProcessBuilder(cmd).apply {
+        environment().keys.removeAll { it.startsWith("_JPACKAGE") || it in setOf("APPIMAGE", "APPDIR", "OWD", "ARGV0", "APPIMAGE_UUID") }
+    }
+
     /** Starts the new version and closes this one. */
     fun restart(cmd: List<String>, close: () -> Unit) {
-        runCatching { ProcessBuilder(cmd).inheritIO().start() }.onSuccess { close() }
+        runCatching { fresh(cmd).inheritIO().start() }.onSuccess { close() }
             .onFailure { state.value = State.Failed(it.message ?: it.toString()) }
     }
 
@@ -216,12 +226,13 @@ object Updater {
         md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun run(cmd: List<String>, seconds: Long): String? = runCatching {
-        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+    /** (finished with 0, output). */
+    private fun run(cmd: List<String>, seconds: Long): Pair<Boolean, String> = runCatching {
+        val p = fresh(cmd).redirectErrorStream(true).start()
         val out = StringBuilder()
         val t = Thread { runCatching { p.inputStream.bufferedReader().forEachLine { out.appendLine(it) } } }.apply { isDaemon = true; start() }
-        if (!p.waitFor(seconds, TimeUnit.SECONDS)) { p.destroyForcibly(); return null }
+        if (!p.waitFor(seconds, TimeUnit.SECONDS)) { p.destroyForcibly(); return false to "timeout" }
         t.join(2000)
-        if (p.exitValue() == 0) out.toString() else null
-    }.getOrNull()
+        (p.exitValue() == 0) to (out.toString() + "exit ${p.exitValue()}")
+    }.getOrElse { false to (it.message ?: it.toString()) }
 }
