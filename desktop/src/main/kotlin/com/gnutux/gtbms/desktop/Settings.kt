@@ -49,6 +49,9 @@ class Settings(private val file: File) {
         priceBook = com.vanaccess.bms.reports.PriceBook.toJson(book)
         priceKwh = kwh; currency = cur; fuelPrice = fuel; fuelL100 = l100
     }
+    /** Look for a new computer version once a day at start (on by default). */
+    var updateCheck: Boolean get() = o.optBoolean("update_check", true); set(v) { o.put("update_check", v); save() }
+    var lastUpdateCheck: Long get() = o.optLong("update_last", 0); set(v) { o.put("update_last", v); save() }
     var lastPushMs: Long get() = o.optLong("last_push", 0); set(v) { o.put("last_push", v); save() }
     fun lastPullMs(host: String): Long = o.optJSONObject("last_pull")?.optLong(host, 0) ?: 0
     fun setLastPull(host: String, t: Long) { o.put("last_pull", (o.optJSONObject("last_pull") ?: JSONObject()).put(host, t)); save() }

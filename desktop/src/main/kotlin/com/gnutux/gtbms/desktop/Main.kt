@@ -22,6 +22,14 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 
 fun main(args: Array<String>) {
+    // Prints the version and exits (also used by the updater to try a new AppImage before using it)
+    if ("--version" in args) { println("GT-BMS desktop " + Updater.current); System.exit(0) }
+    if ("--update-check" in args) { Updater.check(); println(Updater.state.value); System.exit(0) }
+    // Same update as the About page, from a terminal
+    if ("--update" in args) {
+        Updater.check(); (Updater.state.value as? Updater.State.Available)?.let { Updater.install(it.r) }
+        println(Updater.state.value); System.exit(if (Updater.state.value is Updater.State.Failed) 1 else 0)
+    }
     // Headless checks: --home DIR (own settings and reports), --sim-charge, --wait SECONDS, --snapshot out.png [--tab N]
     // Diagnostics: --ble-scan SECONDS lists the Bluetooth LE devices this computer sees, then exits
     args.indexOf("--ble-scan").takeIf { it >= 0 }?.let { i ->
@@ -44,6 +52,7 @@ fun main(args: Array<String>) {
         "sim" -> monitor.startReplay()
         else -> monitor.showLast()
     }
+    if ("--snapshot" !in args) Thread { Updater.dailyCheck(monitor.settings) }.apply { isDaemon = true; start() }
     args.indexOf("--snapshot").takeIf { it >= 0 }?.let { i ->
         Thread.sleep((args.indexOf("--wait").takeIf { it >= 0 }?.let { args[it + 1].toLong() } ?: 3L) * 1000)
         snapshot(monitor, File(args[i + 1]), args.indexOf("--place").takeIf { it >= 0 }?.let { Place.valueOf(args[it + 1]) } ?: Place.LIVE,

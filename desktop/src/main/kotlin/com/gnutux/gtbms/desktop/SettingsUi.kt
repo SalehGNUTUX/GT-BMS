@@ -68,7 +68,7 @@ fun SettingsScreen(monitor: Monitor, onImport: () -> Unit, initial: String? = nu
             "secPhone" -> PhonePage(monitor)
             "secData" -> DataPage(monitor, onImport)
             "secPrefs" -> PrefsPage(monitor)
-            else -> AboutPage()
+            else -> AboutPage(monitor)
         }
     }
 }
@@ -262,7 +262,7 @@ private fun PrefsPage(monitor: Monitor) {
 }
 
 @Composable
-private fun AboutPage() {
+private fun AboutPage(monitor: Monitor) {
     val v = remember { runCatching { Monitor::class.java.getResource("/gtbms-desktop-version.txt")!!.readText().trim() }.getOrDefault("?") }
     Page {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -276,5 +276,47 @@ private fun AboutPage() {
         Text(Tr["about"], color = Palette.text)
         Text(iso("https://salehgnutux.github.io/GT-BMS/"), color = Palette.blue)
         Text(iso("https://github.com/SalehGNUTUX/GT-BMS"), color = Palette.blue)
+    }
+    UpdatePage(monitor)
+}
+
+/** Check for a new computer version and install it (AppImage in place, deb through the system). */
+@Composable
+private fun UpdatePage(monitor: Monitor) {
+    val st by Updater.state.collectAsState()
+    fun bg(f: () -> Unit) = Thread(f).apply { isDaemon = true; start() }
+    Page {
+        Text(Tr["updTitle"], color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        var auto by remember { mutableStateOf(monitor.settings.updateCheck) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(auto, { auto = it; monitor.settings.updateCheck = it })
+            Spacer(Modifier.width(10.dp)); Text(Tr["updAuto"], color = Palette.text)
+        }
+        val busy = st is Updater.State.Checking || st is Updater.State.Downloading || st is Updater.State.Installing
+        when (val s = st) {
+            Updater.State.Checking -> Text(Tr["updChecking"], color = Palette.grey)
+            Updater.State.UpToDate -> Text(Tr["updLatest"], color = Color(0xFF2ECC71))
+            is Updater.State.Available -> {
+                Text(String.format(Locale.US, Tr["updNew"], s.r.version), color = Color.White, fontWeight = FontWeight.Bold)
+                if (s.r.notes.isNotBlank()) Text(s.r.notes.trim().take(1500), color = Palette.text, fontSize = 13.sp)
+            }
+            is Updater.State.Downloading -> {
+                Text(String.format(Locale.US, Tr["updDownloading"], s.pct), color = Palette.text)
+                LinearProgressIndicator(progress = { s.pct / 100f }, modifier = Modifier.fillMaxWidth())
+            }
+            is Updater.State.Installing -> Text(Tr["updInstalling"], color = Palette.text)
+            is Updater.State.Done -> Text(String.format(Locale.US, Tr["updDone"], s.r.version), color = Color(0xFF2ECC71), fontWeight = FontWeight.Bold)
+            is Updater.State.Failed -> Text(String.format(Locale.US, Tr["updFailed"], s.why), color = Color(0xFFFF6B6B))
+            Updater.State.Idle -> {}
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            when (val s = st) {
+                is Updater.State.Available -> if (Updater.kind != Updater.Kind.OTHER) Button(onClick = { bg { Updater.install(s.r) } }) { Text(Tr["updInstall"]) }
+                is Updater.State.Done -> Button(onClick = { Updater.restart(s.restart) { monitor.stop(); System.exit(0) } }) { Text(Tr["updRestart"]) }
+                else -> Button(onClick = { bg { Updater.check() } }, enabled = !busy) { Text(Tr["updCheck"]) }
+            }
+            OutlinedButton(onClick = { Updater.openPage((st as? Updater.State.Available)?.r?.page ?: Updater.PAGE) }) { Text(Tr["updPage"]) }
+        }
+        Text(Tr["updKeep"], color = Palette.grey, fontSize = 12.sp)
     }
 }

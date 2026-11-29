@@ -90,4 +90,17 @@ class DesktopTest {
             m.stop()
         } finally { server.stop() }
     }
+
+    @Test fun updaterPicksTheNewestComputerRelease() {
+        assertTrue(Updater.newer("0.1.3", "0.1.2")); assertTrue(!Updater.newer("0.1.2", "0.1.2"))
+        assertTrue(Updater.newer("0.1.0", "0.1.0-beta.1")); assertTrue(!Updater.newer("0.1.0-beta.1", "0.1.0"))
+        assertTrue(Updater.newer("0.2.0-beta.2", "0.2.0-beta.1")); assertTrue(Updater.newer("0.10.0", "0.9.9"))
+        val json = """[
+          {"tag_name":"v1.9.9","assets":[]},
+          {"tag_name":"desktop-v0.2.0-beta.1","prerelease":true,"assets":[]},
+          {"tag_name":"desktop-v0.1.3","body":"n","html_url":"u","assets":[{"name":"SHA256SUMS.txt","browser_download_url":"s","size":1}]},
+          {"tag_name":"desktop-v0.1.2","assets":[]}]"""
+        val r = Updater.pick(json)!!
+        assertEquals("0.1.3", r.version); assertEquals("desktop-v0.1.3", r.tag); assertEquals(1, r.assets.size)
+    }
 }

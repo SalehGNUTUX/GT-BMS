@@ -63,6 +63,17 @@ fun App(monitor: Monitor, initialPlace: Place = Place.LIVE, initialTab: Int = 0,
                     }
                     BottomBar(place, charging = (st.basic?.current ?: 0.0) > 0.3) { place = it }
                 }
+                val upd by Updater.state.collectAsState()
+                var updHidden by remember { mutableStateOf(false) }
+                (upd as? Updater.State.Available)?.takeIf { !updHidden && place != Place.SETTINGS }?.let { a ->
+                    Row(Modifier.align(Alignment.TopCenter).padding(top = 18.dp).background(Color(0xFF2B6CB0), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(String.format(java.util.Locale.US, Tr["updNew"], a.r.version), color = Color.White, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(12.dp))
+                        TextButton(onClick = { SettingsMemory.open = "secAbout"; place = Place.SETTINGS }) { Text(Tr["updShow"], color = Color.White) }
+                        Text("✕", color = Color.White, modifier = Modifier.clickable { updHidden = true })
+                    }
+                }
                 val notice by monitor.notice.collectAsState()
                 notice?.let { n ->
                     Row(Modifier.align(Alignment.TopCenter).padding(top = 70.dp).background(Color(0xFF2E9E5B), RoundedCornerShape(14.dp))
