@@ -187,7 +187,11 @@ private fun dayRows(d: DayReport, set: Settings): List<Pair<String, String>> {
     d.whPerKm?.let { row("rep_consumption", f("%.1f Wh/km", it)) }
     if (d.regenWh >= 0.5) row("regen_energy", line(f("%.0f Wh", d.regenWh), RegenMeter.sharePct(d.regenWh, d.wh)?.let { f("%.1f%%", it) },
         d.whPerKm?.takeIf { it > 0 }?.let { f("≈ %.2f km", d.regenWh / it) }))
-    if (d.socStart != null && d.socEnd != null) row("day_soc_row", range("${d.socStart}%", "${d.socEnd}%"))
+    if (d.socStart != null && d.socEnd != null) {
+        row("day_soc_first", "${d.socStart}%")
+        d.socLowShown?.let { row("day_soc_low", "$it%") }
+        row("day_soc_last", if (d.endsCharged) line("${d.socEnd}%", Res.s("day_after_charge")) else "${d.socEnd}%")
+    }
     if (d.standbyS >= 60) row("standby_day", line(Res.dur(d.standbyS), f("%.1f Wh", d.standbyWh)))
     if (d.socUsed >= 0.5) row("day_used", f("%.0f%%", d.socUsed))
     if (d.unrecorded > 0) row("day_unrecorded", "${d.unrecorded}%")

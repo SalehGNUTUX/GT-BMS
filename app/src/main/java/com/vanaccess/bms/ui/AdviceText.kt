@@ -215,7 +215,7 @@ object AdviceText {
                 val d = com.vanaccess.bms.reports.DayReport.of(ReportStore.get(ctx).list(null, 300, prefs.selectedDeviceAddress), yesterday) ?: return@Thread
                 ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
                     NotificationChannel(CHANNEL_DAILY, ctx.getString(R.string.day_title), NotificationManager.IMPORTANCE_LOW))
-                val text = dayLine(ctx, d) + if (d.socStart != null && d.socEnd != null) "\n" + ctx.getString(R.string.day_soc, d.socStart, d.socEnd) else ""
+                val text = dayLine(ctx, d) + if (d.socStart != null && d.socEnd != null) "\n" + (d.socLowShown?.let { ctx.getString(R.string.day_soc3, d.socStart, it, d.socEnd) } ?: ctx.getString(R.string.day_soc, d.socStart, d.socEnd)) else ""
                 val open = PendingIntent.getActivity(ctx, 60, Intent(ctx, MainActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = NotificationCompat.Builder(ctx, CHANNEL_DAILY).setSmallIcon(R.drawable.ic_battery)

@@ -469,12 +469,38 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1" />
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_notifs_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:text="@string/notifs_all"
+                    android:visibility="gone"
+                    style="@style/Widget.Material3.Button.TextButton" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_notifs_select"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:minWidth="0dp"
+                    android:text="@string/notifs_select"
+                    style="@style/Widget.Material3.Button.TonalButton" />
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_notifs_clear"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minWidth="0dp"
                     android:text="@string/notif_log_clear"
                     style="@style/Widget.Material3.Button.TonalButton" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_notifs_auto"
+                style="@style/GtMetricLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:textColor="#4DA3FF"
+                android:background="?attr/selectableItemBackground" />
 
             <androidx.core.widget.NestedScrollView
                 android:layout_width="match_parent"

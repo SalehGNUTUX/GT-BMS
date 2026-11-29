@@ -1,0 +1,1 @@
+1.9.7 : le rapport du jour montre la batterie au début, au plus bas et à la fin (marquée après la charge) ; suppression des notifications choisies (Choisir ou appui long) ; vidage automatique depuis l'onglet Notifications, avec une option 14 jours.

@@ -55,4 +55,15 @@
     <string name="share_closed">L\'autre téléphone a fermé après des codes faux : rouvrez-le</string>
     <string name="share_failed">Échec : %1$s</string>
     <string name="share_done">%1$d nouveaux rapports sur %2$d reçus (batterie %3$s). Parcourez-les avec la puce batterie dans Rapports.</string>
+    <string name="day_soc_first">Batterie au début de la journée</string>
+    <string name="day_soc_low">Plus bas de la journée</string>
+    <string name="day_soc_last">Batterie à la fin de la journée</string>
+    <string name="day_after_charge">après la charge</string>
+    <string name="day_soc3">Batterie %1$d %% au début de la journée, %2$d %% au plus bas, %3$d %% à la fin</string>
+    <string name="notifs_select">Choisir</string>
+    <string name="notifs_all">Tout</string>
+    <string name="notifs_selected">%1$d sur %2$d choisies</string>
+    <string name="notifs_delete_n">Supprimer (%1$d)</string>
+    <string name="notifs_delete_q">Supprimer les notifications choisies ?</string>
+    <string name="notifs_delete_msg">%1$d notifications seront supprimées. Les autres et les rapports restent.</string>
 </resources>

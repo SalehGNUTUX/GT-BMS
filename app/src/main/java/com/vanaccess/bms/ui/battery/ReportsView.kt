@@ -332,7 +332,12 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         if (d.regenWh >= 0.5) rows += R.string.regen_energy to f("%.0f Wh", d.regenWh) +
             (com.vanaccess.bms.reports.RegenMeter.sharePct(d.regenWh, d.wh)?.let { f("  •  %.1f%%", it) } ?: "") +
             (d.whPerKm?.takeIf { it > 0 }?.let { f("  •  ≈ %.2f km", d.regenWh / it) } ?: "")
-        if (d.socStart != null && d.socEnd != null) rows += R.string.day_soc_row to range("${d.socStart}%", "${d.socEnd}%")
+        if (d.socStart != null && d.socEnd != null) {
+            // Start, lowest and end apart: an evening charge must not hide how low the day went
+            rows += R.string.day_soc_first to "${d.socStart}%"
+            d.socLowShown?.let { rows += R.string.day_soc_low to "$it%" }
+            rows += R.string.day_soc_last to if (d.endsCharged) line("${d.socEnd}%", ctx.getString(R.string.day_after_charge)) else "${d.socEnd}%"
+        }
         if (d.standbyS >= 60) rows += R.string.standby_day to line(dur(d.standbyS), f("%.1f Wh", d.standbyWh))
         if (d.socUsed >= 0.5) rows += R.string.day_used to f("%.0f%%", d.socUsed)
         if (d.unrecorded > 0) rows += R.string.day_unrecorded to "${d.unrecorded}%"

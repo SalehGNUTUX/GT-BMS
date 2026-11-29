@@ -29,7 +29,14 @@ data class DayReport(
     val regenAh: Double = 0.0, val regenWh: Double = 0.0,
     /** Switched on without moving: time (s) and energy. */
     val standbyS: Double = 0.0, val standbyWh: Double = 0.0,
+    /** Lowest charge of the day (%), so a charge in the evening does not hide how low it went. */
+    val socLow: Int? = null,
+    /** The day ended on a charge (its last value is the charge's end). */
+    val endsCharged: Boolean = false,
 ) {
+    /** The lowest point when it is below both the start and the end (else it says nothing new). */
+    val socLowShown: Int? get() { val a = socStart ?: return null; val b = socEnd ?: return null; return socLow?.takeIf { it < minOf(a, b) } }
+
     val avgSpeed get() = if (ridingS > 0) km / (ridingS / 3600.0) else 0.0
 
     companion object {
@@ -83,6 +90,8 @@ data class DayReport(
             // Distance without its energy (before 1.7) would make the consumption look better than it was
             val complete = withKm.filter { !it.data.isNull("wh_per_km") && !it.b("energy_partial") && !impossible(it) }
             val ckm = complete.sumOf { it.d("distance_km") * part(it) }
+            val socPoints = inDay.flatMap { listOf(socAt(it, max(it.startMs, start)), socAt(it, min(it.endMs, end))) }
+            val last = inDay.maxByOrNull { it.endMs }!!
             val low = out.filter { it.d("min_cell_v") > 0 }.minByOrNull { it.d("min_cell_v") }
             return DayReport(start, end, trips, charges,
                 trips.count { begun(it) }, charges.count { begun(it) },
@@ -100,7 +109,8 @@ data class DayReport(
                 trips.any { it.b("energy_partial") || impossible(it) }, lost,
                 Math.round(charges.sumOf { (it.i("soc_end") - it.i("soc_start")).coerceAtLeast(0) * part(it) }).toInt(),
                 trips.sumOf { it.d("regen_ah") * part(it) }, trips.sumOf { it.d("regen_wh") * part(it) },
-                standby.sumOf { it.d("active_s") * part(it) }, standby.sumOf { it.d("wh") * part(it) })
+                standby.sumOf { it.d("active_s") * part(it) }, standby.sumOf { it.d("wh") * part(it) },
+                socPoints.minOrNull(), last.type == Session.TYPE_CHARGE)
         }
     }
 }

@@ -181,6 +181,8 @@ class V17Test {
         val chg = Session(1, Session.TYPE_CHARGE, at(24, 14), at(24, 16), "", JSONObject().put("soc_start", 79).put("soc_end", 100).put("ah", 6.0))
         val d = DayReport.of(listOf(bad, good, next, chg), at(24, 0), tz)!!
         assertEquals(7, d.unrecorded); assertEquals(11.0, d.socUsed, 1e-9); assertEquals(21, d.socCharged); assertTrue(d.partial)
+        // A charge at the end of the day: the end is the charge, the lowest point stays visible (2026-11-28)
+        assertEquals(100, d.socEnd); assertEquals(79, d.socLow); assertTrue(d.endsCharged)
         assertEquals((195.8 + 9.8) / (9.34 + 0.65), d.whPerKm!!, 1e-6)
     }
 

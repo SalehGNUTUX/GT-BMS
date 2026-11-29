@@ -1,0 +1,1 @@
+1.9.7: the daily report shows the battery at the start of the day, its lowest and its end (marked after charging); delete chosen notifications (Select or long press); auto-clear from the Notifications tab, with a new 14-day option.

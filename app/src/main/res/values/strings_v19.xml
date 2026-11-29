@@ -55,4 +55,15 @@
     <string name="share_closed">The other phone closed after wrong codes: open it again</string>
     <string name="share_failed">Failed: %1$s</string>
     <string name="share_done">%1$d new reports of %2$d received (battery %3$s). Browse them from the battery chip in Reports.</string>
+    <string name="day_soc_first">Battery at the start of the day</string>
+    <string name="day_soc_low">Lowest of the day</string>
+    <string name="day_soc_last">Battery at the end of the day</string>
+    <string name="day_after_charge">after charging</string>
+    <string name="day_soc3">Battery %1$d%% at the start of the day, %2$d%% at its lowest, %3$d%% at the end</string>
+    <string name="notifs_select">Select</string>
+    <string name="notifs_all">All</string>
+    <string name="notifs_selected">%1$d of %2$d selected</string>
+    <string name="notifs_delete_n">Delete (%1$d)</string>
+    <string name="notifs_delete_q">Delete the selected notifications?</string>
+    <string name="notifs_delete_msg">%1$d notifications will be deleted. The others and the reports stay.</string>
 </resources>

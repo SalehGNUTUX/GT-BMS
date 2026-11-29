@@ -59,4 +59,15 @@
     <string name="share_closed">أغلق الهاتف الآخر بعد رموز خاطئة: افتحه من جديد</string>
     <string name="share_failed">تعذّر: %1$s</string>
     <string name="share_done">استُقبل %1$d تقريراً جديداً من %2$d (بطارية %3$s). تصفّحها من زر البطارية في التقارير.</string>
+    <string name="day_soc_first">البطارية أول اليوم</string>
+    <string name="day_soc_low">أدنى نسبة في اليوم</string>
+    <string name="day_soc_last">البطارية آخر اليوم</string>
+    <string name="day_after_charge">بعد الشحن</string>
+    <string name="day_soc3">البطارية %1$d٪ أول اليوم، وأدناها %2$d٪، و%3$d٪ آخره</string>
+    <string name="notifs_select">تحديد</string>
+    <string name="notifs_all">الكل</string>
+    <string name="notifs_selected">%1$d من %2$d محدد</string>
+    <string name="notifs_delete_n">حذف (%1$d)</string>
+    <string name="notifs_delete_q">حذف الإشعارات المحددة؟</string>
+    <string name="notifs_delete_msg">سيُحذف %1$d إشعاراً. تبقى البقية والتقارير كما هي.</string>
 </resources>

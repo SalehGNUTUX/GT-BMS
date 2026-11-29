@@ -228,29 +228,77 @@ class BatteryScreen(
 
     // ── Notifications: everything the app posted, newest first ────────────────
 
+    /** Entries chosen for deletion; null = not choosing. */
+    private var notifPick: MutableSet<String>? = null
+
     private fun renderNotifs() {
         val items = com.vanaccess.bms.data.NotifLog.all(ctx)
+        val AD = com.vanaccess.bms.ui.AppDialog
         val box = b.boxNotifs
         box.removeAllViews()
-        b.tvNotifsCount.text = ctx.getString(R.string.notifs_count, items.size)
+        val pick = notifPick?.also { p -> p.retainAll(items.map { it.key }.toSet()) }
+        if (items.isEmpty()) notifPick = null
+        b.tvNotifsCount.text = if (pick != null) ctx.getString(R.string.notifs_selected, pick.size, items.size)
+            else ctx.getString(R.string.notifs_count, items.size)
+        b.btnNotifsAll.visibility = if (pick != null) View.VISIBLE else View.GONE
+        b.btnNotifsAll.setOnClickListener {
+            notifPick?.let { p -> if (p.size == items.size) p.clear() else p.addAll(items.map { it.key }) }; renderNotifs()
+        }
+        b.btnNotifsSelect.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        b.btnNotifsSelect.text = ctx.getString(if (pick != null) R.string.btn_cancel else R.string.notifs_select)
+        b.btnNotifsSelect.setOnClickListener { notifPick = if (notifPick == null) mutableSetOf() else null; renderNotifs() }
         b.btnNotifsClear.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-        b.btnNotifsClear.setOnClickListener {
-            com.vanaccess.bms.ui.AppDialog.show(ctx, ctx.getString(R.string.notif_log_clear_q),
-                message = ctx.getString(R.string.notif_log_clear_msg, items.size), buttons = listOf(
-                    com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREEN),
-                    com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.notif_log_clear), com.vanaccess.bms.ui.AppDialog.RED) {
-                        com.vanaccess.bms.data.NotifLog.clear(ctx) }))
+        if (pick != null) {
+            b.btnNotifsClear.text = ctx.getString(R.string.notifs_delete_n, pick.size)
+            b.btnNotifsClear.isEnabled = pick.isNotEmpty()
+            b.btnNotifsClear.setOnClickListener {
+                val chosen = pick.toSet()
+                AD.show(ctx, ctx.getString(R.string.notifs_delete_q),
+                    message = ctx.getString(R.string.notifs_delete_msg, chosen.size), buttons = listOf(
+                        com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), AD.GREEN),
+                        com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.notifs_delete_n, chosen.size), AD.RED) {
+                            notifPick = null
+                            com.vanaccess.bms.data.NotifLog.remove(ctx, chosen) }))
+            }
+        } else {
+            b.btnNotifsClear.text = ctx.getString(R.string.notif_log_clear)
+            b.btnNotifsClear.isEnabled = true
+            b.btnNotifsClear.setOnClickListener {
+                AD.show(ctx, ctx.getString(R.string.notif_log_clear_q),
+                    message = ctx.getString(R.string.notif_log_clear_msg, items.size), buttons = listOf(
+                        com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), AD.GREEN),
+                        com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.notif_log_clear), AD.RED) {
+                            com.vanaccess.bms.data.NotifLog.clear(ctx) }))
+            }
+        }
+        // Automatic clearing, also reachable from here (the same setting as in Settings › Alarms)
+        fun autoLabel(days: Int) = if (days <= 0) ctx.getString(R.string.notifs_auto_off)
+            else ctx.resources.getQuantityString(R.plurals.notifs_auto_days, days, days)
+        b.tvNotifsAuto.text = ctx.getString(R.string.notifs_auto, autoLabel(prefs.notifAutoClearDays)) + "  ▾"
+        b.tvNotifsAuto.setOnClickListener {
+            val all = com.vanaccess.bms.data.NotifLog.AUTO_DAYS
+            AD.show(ctx, ctx.getString(R.string.notifs_auto_title), items = all.map { autoLabel(it) },
+                checked = all.indexOf(prefs.notifAutoClearDays), onItem = { i -> prefs.notifAutoClearDays = all[i]; renderNotifs() })
         }
         if (items.isEmpty()) { box.addView(label(ctx.getString(R.string.notif_log_empty), cGrey, 13f).apply { setPadding(0, (12 * dp).toInt(), 0, 0) }); return }
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm", Locale.US)
         items.forEach { e ->
+            val chosen = pick?.contains(e.key) == true
             box.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
-                background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(cTile) }
-                addView(label("\u2066" + fmt.format(java.util.Date(e.tMs)) + "\u2069", cGrey, 12f))
+                background = GradientDrawable().apply {
+                    cornerRadius = 14 * dp; setColor(cTile)
+                    if (chosen) setStroke((2 * dp).toInt(), cBlue)
+                }
+                val head = (if (pick != null) (if (chosen) "☑  " else "☐  ") else "") + "\u2066" + fmt.format(java.util.Date(e.tMs)) + "\u2069"
+                addView(label(head, if (chosen) cBlue else cGrey, 12f))
                 addView(label(e.title, Color.WHITE, 14f, bold = true).apply { setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt()) })
                 addView(label(e.text, Color.parseColor("#C9CFDD"), 13f))
+                fun toggle() { notifPick?.let { p -> if (!p.remove(e.key)) p.add(e.key) }; renderNotifs() }
+                // Long press starts choosing with this one; while choosing, a tap adds or removes
+                setOnLongClickListener { if (notifPick == null) notifPick = mutableSetOf(); toggle(); true }
+                setOnClickListener { if (notifPick != null) toggle() }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8 * dp).toInt() })
         }
     }

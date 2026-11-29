@@ -11,7 +11,10 @@ import java.io.File
  * cleared. Newest first, the last [MAX] only; emptied by hand.
  */
 object NotifLog {
-    data class Entry(val tMs: Long, val title: String, val text: String)
+    data class Entry(val tMs: Long, val title: String, val text: String) {
+        /** Identifies one entry for a chosen deletion. */
+        val key get() = "$tMs|$title|$text"
+    }
     /** Bumped on every change, for the screen that shows them. */
     val changed = androidx.lifecycle.MutableLiveData(0)
     private const val MAX = 300
@@ -42,7 +45,18 @@ object NotifLog {
     private fun keepFrom(ctx: Context, now: Long): Long =
         AppPreferences(ctx).notifAutoClearDays.let { if (it > 0) now - it * 86_400_000L else 0L }
 
-    val AUTO_DAYS = intArrayOf(0, 1, 7, 30, 90)
+    val AUTO_DAYS = intArrayOf(0, 1, 7, 14, 30, 90)
+
+    /** Deletes only the chosen entries; the others stay. */
+    @Synchronized
+    fun remove(ctx: Context, keys: Set<String>) = runCatching {
+        val a = read(ctx); val b = JSONArray()
+        for (i in 0 until a.length()) a.getJSONObject(i).let { o ->
+            if ("${o.optLong("t")}|${o.optString("ti")}|${o.optString("tx")}" !in keys) b.put(o)
+        }
+        file(ctx).writeText(b.toString())
+        changed.postValue((changed.value ?: 0) + 1)
+    }
 
     @Synchronized
     fun clear(ctx: Context) { file(ctx).delete(); changed.postValue((changed.value ?: 0) + 1) }
