@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -100,7 +101,10 @@ private fun SessionList(list: List<Session>, monitor: Monitor) {
             Spacer(Modifier.height(8.dp))
             Rows(rows(s) + costRows(s, monitor.settings))
             Spacer(Modifier.height(10.dp))
-            advice(s, monitor).forEach { r -> Text(Res.advice(r), color = levelColor(r.level), fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
+            val recs = advice(s, monitor)
+            if (recs.isNotEmpty()) Text(Res.s("sec_advice"), color = Palette.blue, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+            recs.forEach { r -> Text(Res.advice(r), color = levelColor(r.level), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                .background(levelColor(r.level).copy(alpha = 0.12f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) }
             val pts = remember(s) { runCatching { monitor.reports().points(s.id) }.getOrDefault(emptyList()) }
             if (pts.size >= 3) {
                 Text(Res.s("rep_chart"), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
@@ -114,11 +118,24 @@ private fun SessionList(list: List<Session>, monitor: Monitor) {
 private fun DetailCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxHeight().background(Palette.card, RoundedCornerShape(18.dp)).padding(16.dp).verticalScroll(rememberScrollState()), content = content)
 
+/** Rows in boxes, one per section ([SEC] headings), a thin line between rows. */
 @Composable
-private fun Rows(rows: List<Pair<String, String>>) = rows.forEach { (k, v) ->
-    Row(Modifier.padding(vertical = 3.dp)) {
-        Text(k, color = Palette.grey, modifier = Modifier.weight(1f))
-        Text(para(v), color = Palette.text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.3f))
+private fun Rows(rows: List<Pair<String, String>>) {
+    val groups = mutableListOf<Pair<String?, MutableList<Pair<String, String>>>>()
+    dropEmpty(rows).forEach { (k, v) ->
+        if (v == SEC) groups += k to mutableListOf() else (groups.lastOrNull() ?: (null to mutableListOf<Pair<String, String>>()).also { groups += it }).second += k to v
+    }
+    groups.forEach { (title, list) ->
+        title?.let { Text(it, color = Palette.blue, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)) }
+        Column(Modifier.fillMaxWidth().background(Palette.tile, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 2.dp)) {
+            list.forEachIndexed { i, (k, v) ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(k, color = Palette.grey, modifier = Modifier.weight(1f))
+                    Text(para(v), color = Palette.text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.3f))
+                }
+            }
+        }
     }
 }
 
@@ -127,6 +144,7 @@ internal fun costRows(s: Session, set: Settings): List<Pair<String, String>> {
     val out = mutableListOf<Pair<String, String>>()
     val p = set.pricesAt(s.startMs)   // the prices of its day: a later change does not rewrite it
     if (!p.hasEnergy || s.d("wh") <= 0) return out
+    out += Res.s("sec_cost") to SEC
     out += Res.s("cost_row") to f("%.2f %s", EnergyCost.cost(s.d("wh"), p.kwh), p.currency)
     if (s.type != Session.TYPE_CHARGE && !s.data.isNull("wh_per_km") && s.d("distance_km") > 0) {
         out += Res.s("cost_per_km") to f("%.3f %s", EnergyCost.perKm(s.d("wh_per_km"), p.kwh), p.currency)
@@ -177,32 +195,38 @@ private fun DailyList(all: List<Session>, monitor: Monitor) {
 private fun dayRows(d: DayReport, set: Settings): List<Pair<String, String>> {
     val rows = mutableListOf<Pair<String, String>>()
     fun row(k: String, v: String) { rows += Res.s(k) to v }
+    fun sec(k: String) { rows += Res.s(k) to SEC }
     if (d.tripCount > 0 || d.km > 0) {
+        sec("sec_ride")
         row("rep_trips", "${d.tripCount}")
         if (d.km > 0) row("rep_distance", f("%.2f km", d.km))
         row("rep_duration", Res.dur(d.totalS))
         if (d.km > 0) { row("rep_moving", Res.dur(d.ridingS)); row("rep_max_speed", f("%.0f km/h", d.maxSpeed)); row("rep_avg_speed", f("%.1f km/h", d.avgSpeed)) }
+        if (d.trips.isNotEmpty()) { row("rep_hard_accel", "${d.hardAccel}"); row("day_shocks", "${d.shocks}") }
     }
+    sec("sec_energy")
     if (d.wh > 0) row("rep_energy", line(f("%.2f Ah", d.ah), f("%.0f Wh", d.wh)))
     d.whPerKm?.let { row("rep_consumption", f("%.1f Wh/km", it)) }
     if (d.regenWh >= 0.5) row("regen_energy", line(f("%.0f Wh", d.regenWh), RegenMeter.sharePct(d.regenWh, d.wh)?.let { f("%.1f%%", it) },
         d.whPerKm?.takeIf { it > 0 }?.let { f("≈ %.2f km", d.regenWh / it) }))
+    if (d.standbyS >= 60) row("standby_day", line(Res.dur(d.standbyS), f("%.1f Wh", d.standbyWh)))
+    if (d.chargeCount > 0 || d.chargedAh > 0) row("day_charged", line("${d.chargeCount}", f("%.2f Ah", d.chargedAh), f("%.0f Wh", d.chargedWh)))
+    sec("sec_level")
     if (d.socStart != null && d.socEnd != null) {
         row("day_soc_first", "${d.socStart}%")
         d.socLowShown?.let { row("day_soc_low", "$it%") }
         row("day_soc_last", if (d.endsCharged) line("${d.socEnd}%", Res.s("day_after_charge")) else "${d.socEnd}%")
     }
-    if (d.standbyS >= 60) row("standby_day", line(Res.dur(d.standbyS), f("%.1f Wh", d.standbyWh)))
     if (d.socUsed >= 0.5) row("day_used", f("%.0f%%", d.socUsed))
     if (d.unrecorded > 0) row("day_unrecorded", "${d.unrecorded}%")
     if (d.socCharged > 0) row("day_soc_charged", "${d.socCharged}%")
-    if (d.chargeCount > 0 || d.chargedAh > 0) row("day_charged", line("${d.chargeCount}", f("%.2f Ah", d.chargedAh), f("%.0f Wh", d.chargedWh)))
-    if (d.trips.isNotEmpty()) { row("rep_hard_accel", "${d.hardAccel}"); row("day_shocks", "${d.shocks}") }
+    sec("sec_battery")
     if (d.maxCurrent > 0) row("rep_max_current", f("%.1f A", d.maxCurrent))
     if (d.minCellV > 0) row("rep_min_cell", Res.s("cell_at", d.minCellV, d.minCellIdx))
     d.maxTemp?.let { row("rep_max_temp", f("%.0f °C", it)) }
     val p = set.pricesAt(d.startMs)
     if (p.hasEnergy && d.wh > 0) {
+        sec("sec_cost")
         row("cost_row", f("%.2f %s", EnergyCost.cost(d.wh, p.kwh), p.currency))
         if (d.km > 0 && p.hasFuel) row("cost_fuel", f("%.2f %s", EnergyCost.fuel(d.km, p.l100, p.fuel), p.currency))
     }

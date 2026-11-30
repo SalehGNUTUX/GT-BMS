@@ -50,7 +50,9 @@ data class ChargeLearn(
 object ChargePredictor {
     enum class Kind { CUT_SOON, CUT, FULL }
     /** @param hours null for CUT_SOON below the resolution of the estimate */
-    data class P(val kind: Kind, val hours: Double, val to80h: Double?, val cell: Int)
+    /** [step] the next level shown on its own ([ChargeTime.nextStep]), [stepH] the hours to it. */
+    data class P(val kind: Kind, val hours: Double, val to80h: Double?, val cell: Int,
+                 val step: Int? = null, val stepH: Double? = null)
 
     /**
      * - last minute(s): the highest cell's rise against the protection;
@@ -59,8 +61,9 @@ object ChargePredictor {
      * - otherwise [ChargeTime] (taper above 90 %).
      */
     fun predict(soc: Int, fullAh: Double, current: Double, learn: ChargeLearn, watch: ChargeWatch?,
-                remainAh: Double, ovV: Double): P? {
+                remainAh: Double, ovV: Double, target: Int = 0): P? {
         if (current <= 0.3 || fullAh <= 0) return null
+        val step = ChargeTime.nextStep(soc, target)
         val cutSec = watch?.secondsToCut(ovV)
         if (cutSec != null && cutSec <= 300) return P(Kind.CUT_SOON, cutSec / 3600, null, watch.nearestCell)
         if (learn.cutByProtection == true) {
@@ -74,10 +77,13 @@ object ChargePredictor {
                 minOf(needed - it.ah, bmsMissing)
             } ?: bmsMissing
             val to80 = if (soc < 80) (80 - soc) / 100.0 * fullAh / amps else null
-            return P(Kind.CUT, missing.coerceAtLeast(0.0) / amps, to80, watch?.nearestCell ?: 0)
+            val end = missing.coerceAtLeast(0.0) / amps
+            // no taper with this charger: straight on, never later than the end
+            return P(Kind.CUT, end, to80, watch?.nearestCell ?: 0, step,
+                step?.let { minOf((it - soc) / 100.0 * fullAh / amps, end) })
         }
         val t = ChargeTime.estimate(soc, fullAh, current) ?: return null
-        return P(Kind.FULL, t.to100h, t.to80h, 0)
+        return P(Kind.FULL, t.to100h, t.to80h, 0, step, step?.let { ChargeTime.hoursTo(soc, fullAh, current, it) })
     }
 }
 

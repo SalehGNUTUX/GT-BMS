@@ -252,7 +252,7 @@ class Monitor(private val home: File = File(System.getProperty("user.home"))) {
         bz.scan(seconds, onUpdate)
     }
 
-    fun predict() = _state.value.basic?.let { tracker.predict(it) }
+    fun predict() = _state.value.basic?.let { tracker.predict(it, if (settings.highEnabled) settings.highSoc else 0) }
 
     fun stop() {
         bleThread?.let { bleThread = null; it.interrupt() }

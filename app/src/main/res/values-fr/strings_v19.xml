@@ -66,4 +66,13 @@
     <string name="notifs_delete_n">Supprimer (%1$d)</string>
     <string name="notifs_delete_q">Supprimer les notifications choisies ?</string>
     <string name="notifs_delete_msg">%1$d notifications seront supprimées. Les autres et les rapports restent.</string>
+    <string name="eta_step">%1$d %% dans %2$s</string>
+    <string name="sec_ride">Trajet</string>
+    <string name="sec_energy">Énergie</string>
+    <string name="sec_battery">Batterie</string>
+    <string name="sec_charge">Charge</string>
+    <string name="sec_stop">Fin de charge</string>
+    <string name="sec_cost">Coût</string>
+    <string name="sec_level">Niveau de charge</string>
+    <string name="sec_advice">Remarques</string>
 </resources>

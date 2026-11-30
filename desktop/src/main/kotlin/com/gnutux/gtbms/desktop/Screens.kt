@@ -125,7 +125,7 @@ private fun ChargeCard(st: Monitor.State, monitor: Monitor) {
         val eta = when {
             p == null -> null
             p.kind == ChargePredictor.Kind.CUT_SOON -> if (p.hours < 2 / 60.0) Res.s("eta_cut_now", p.cell) else Res.s("eta_cut_soon", Math.ceil(p.hours * 60).toInt(), p.cell)
-            else -> listOfNotNull(p.to80h?.let { Res.s("eta_80", Res.dur(it * 3600)) },
+            else -> listOfNotNull(p.step?.let { st -> p.stepH?.let { Res.s("eta_step", st, Res.dur(it * 3600)) } },
                 if (p.kind == ChargePredictor.Kind.CUT) Res.s("eta_end", Res.dur(p.hours * 3600)) else Res.s("eta_100", Res.dur(p.hours * 3600))).let { com.vanaccess.bms.text.Bidi.joinAll(it) }
         }
         eta?.let { Text(it, color = if (p?.kind == ChargePredictor.Kind.CUT_SOON) Palette.orange else Palette.blue, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
@@ -238,9 +238,12 @@ internal fun badges(s: Session) = buildList {
 internal fun rows(s: Session): List<Pair<String, String>> {
     val r = mutableListOf<Pair<String, String>>()
     fun row(k: String, v: String) { r += Res.s(k) to v }
+    fun sec(k: String) { r += Res.s(k) to SEC }
+    val trip = s.type == Session.TYPE_TRIP
+    sec(if (s.type == Session.TYPE_CHARGE) "sec_charge" else if (trip) "sec_ride" else "sec_energy")
     row("rep_duration", Res.dur((s.endMs - s.startMs) / 1000.0))
     row("rep_soc", range("${s.i("soc_start")}%", "${s.i("soc_end")}%"))
-    row("rep_energy", f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh")))
+    if (!trip) row("rep_energy", f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh")))
     if (s.type == Session.TYPE_CHARGE) {
         row("rep_avg_current", iso(f("%.1f A", s.avgA)))
         row("rep_charging_cur", iso(f("%.1f A", s.d("max_current"))))
@@ -248,6 +251,7 @@ internal fun rows(s: Session): List<Pair<String, String>> {
         if (s.d("max_cell_v") > 0) row("rep_max_cell", Res.s("cell_at", s.d("max_cell_v"), s.i("max_cell_idx")))
         row("rep_max_delta", iso("${s.i("max_delta_mv")} mV"))
         if (s.data.has("stop_reason")) {
+            sec("sec_stop")
             val reason = s.data.optString("stop_reason")
             row("rep_stop", when (reason) {
                 "protection" -> if (s.i("stop_max_idx") > 0) Res.s("stop_protection_cell", s.i("stop_max_idx"), s.d("stop_max_cell")) else Res.s("stop_protection")
@@ -285,18 +289,33 @@ internal fun rows(s: Session): List<Pair<String, String>> {
             row("rep_moving", Res.dur(s.d("moving_s")))
             row("rep_max_speed", iso(f("%.0f km/h", s.d("max_speed"))))
             row("rep_avg_speed", iso(f("%.1f km/h", s.d("avg_speed"))))
-            if (!s.data.isNull("wh_per_km") && s.data.has("wh_per_km")) row("rep_consumption", f("%.1f Wh/km  •  %.3f Ah/km", s.d("wh_per_km"), s.d("ah_per_km")))
             row("rep_hard_accel", iso("${s.i("hard_accel")}"))
         }
-        if (s.type == Session.TYPE_TRIP) regenRows(s, ::row)
+        if (trip) {
+            sec("sec_energy")
+            row("rep_energy", f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh")))
+            if (s.d("distance_km") > 0 && !s.data.isNull("wh_per_km") && s.data.has("wh_per_km")) row("rep_consumption", f("%.1f Wh/km  •  %.3f Ah/km", s.d("wh_per_km"), s.d("ah_per_km")))
+            regenRows(s, ::row)
+        }
+        sec("sec_battery")
         row("rep_max_current", iso(f("%.1f A", s.d("max_current"))))
         row("rep_min_v", iso(f("%.2f V", s.d("min_v"))))
         if (s.d("min_cell_v") > 0) row("rep_min_cell", Res.s("cell_at", s.d("min_cell_v"), s.i("min_cell_idx")))
         if (s.i("max_delta_mv") > 0) row("rep_max_delta_load", s.deltaA?.let { Res.s("delta_at", s.i("max_delta_mv"), it) } ?: iso("${s.i("max_delta_mv")} mV"))
     }
-    if (!s.data.isNull("max_temp") && s.data.has("max_temp")) row("rep_max_temp", iso(f("%.0f °C", s.d("max_temp"))))
+    if (!s.data.isNull("max_temp") && s.data.has("max_temp")) {
+        if (s.type == Session.TYPE_CHARGE) sec("sec_battery")
+        row("rep_max_temp", iso(f("%.0f °C", s.d("max_temp"))))
+    }
     return r
 }
+
+/** Value of a section heading in a list of rows. */
+internal const val SEC = "\u0000"
+
+/** Headings followed by no row are left out. */
+internal fun dropEmpty(rows: List<Pair<String, String>>) =
+    rows.filterIndexed { i, r -> r.second != SEC || rows.getOrNull(i + 1)?.let { it.second != SEC } == true }
 
 /** The same recommendations as the phone, learned from the reports on this computer. */
 internal fun advice(s: Session, monitor: Monitor): List<Advisor.Rec> {

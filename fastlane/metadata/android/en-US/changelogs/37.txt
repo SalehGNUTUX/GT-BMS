@@ -1,0 +1,1 @@
+1.9.8: while charging, the time to your charge limit first, then to 80 % and 90 %, then only the end; reports split into titled sections in boxes, notes tinted by how serious they are; long values (largest gap under load) no longer cut off.

@@ -70,4 +70,13 @@
     <string name="notifs_delete_n">حذف (%1$d)</string>
     <string name="notifs_delete_q">حذف الإشعارات المحددة؟</string>
     <string name="notifs_delete_msg">سيُحذف %1$d إشعاراً. تبقى البقية والتقارير كما هي.</string>
+    <string name="eta_step">%1$d٪ بعد %2$s</string>
+    <string name="sec_ride">الرحلة</string>
+    <string name="sec_energy">الطاقة</string>
+    <string name="sec_battery">البطارية</string>
+    <string name="sec_charge">الشحن</string>
+    <string name="sec_stop">نهاية الشحن</string>
+    <string name="sec_cost">التكلفة</string>
+    <string name="sec_level">نسبة الشحن</string>
+    <string name="sec_advice">ملاحظات</string>
 </resources>

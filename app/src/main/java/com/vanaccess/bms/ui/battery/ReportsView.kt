@@ -318,6 +318,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     private fun dayRows(d: com.vanaccess.bms.reports.DayReport): List<Pair<Int, String>> {
         val rows = mutableListOf<Pair<Int, String>>()
         if (d.tripCount > 0 || d.km > 0) {
+            rows.sec(R.string.sec_ride)
             rows += R.string.rep_trips to "${d.tripCount}"
             if (d.km > 0) rows += R.string.rep_distance to f("%.2f km", d.km)
             rows += R.string.rep_duration to dur(d.totalS)
@@ -326,39 +327,43 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 rows += R.string.rep_max_speed to f("%.0f km/h", d.maxSpeed)
                 rows += R.string.rep_avg_speed to f("%.1f km/h", d.avgSpeed)
             }
+            if (d.trips.isNotEmpty()) {
+                rows += R.string.rep_hard_accel to "${d.hardAccel}"
+                rows += R.string.day_shocks to "${d.shocks}"
+            }
         }
+        rows.sec(R.string.sec_energy)
         if (d.wh > 0) rows += R.string.rep_energy to f("%.2f Ah  •  %.0f Wh", d.ah, d.wh)
         d.whPerKm?.let { rows += R.string.rep_consumption to f("%.1f Wh/km", it) }
         if (d.regenWh >= 0.5) rows += R.string.regen_energy to f("%.0f Wh", d.regenWh) +
             (com.vanaccess.bms.reports.RegenMeter.sharePct(d.regenWh, d.wh)?.let { f("  •  %.1f%%", it) } ?: "") +
             (d.whPerKm?.takeIf { it > 0 }?.let { f("  •  ≈ %.2f km", d.regenWh / it) } ?: "")
+        if (d.standbyS >= 60) rows += R.string.standby_day to line(dur(d.standbyS), f("%.1f Wh", d.standbyWh))
+        if (d.chargeCount > 0 || d.chargedAh > 0) rows += R.string.day_charged to line(ctx.resources.getQuantityString(R.plurals.day_charges, d.chargeCount, d.chargeCount),
+            f("%.2f Ah", d.chargedAh), f("%.0f Wh", d.chargedWh))
+        rows.sec(R.string.sec_level)
         if (d.socStart != null && d.socEnd != null) {
             // Start, lowest and end apart: an evening charge must not hide how low the day went
             rows += R.string.day_soc_first to "${d.socStart}%"
             d.socLowShown?.let { rows += R.string.day_soc_low to "$it%" }
             rows += R.string.day_soc_last to if (d.endsCharged) line("${d.socEnd}%", ctx.getString(R.string.day_after_charge)) else "${d.socEnd}%"
         }
-        if (d.standbyS >= 60) rows += R.string.standby_day to line(dur(d.standbyS), f("%.1f Wh", d.standbyWh))
         if (d.socUsed >= 0.5) rows += R.string.day_used to f("%.0f%%", d.socUsed)
         if (d.unrecorded > 0) rows += R.string.day_unrecorded to "${d.unrecorded}%"
         if (d.socCharged > 0) rows += R.string.day_soc_charged to "${d.socCharged}%"
-        if (d.chargeCount > 0 || d.chargedAh > 0) rows += R.string.day_charged to line(ctx.resources.getQuantityString(R.plurals.day_charges, d.chargeCount, d.chargeCount),
-            f("%.2f Ah", d.chargedAh), f("%.0f Wh", d.chargedWh))
-        if (d.trips.isNotEmpty()) {
-            rows += R.string.rep_hard_accel to "${d.hardAccel}"
-            rows += R.string.day_shocks to "${d.shocks}"
-        }
+        rows.sec(R.string.sec_battery)
         if (d.maxCurrent > 0) rows += R.string.rep_max_current to f("%.1f A", d.maxCurrent)
         if (d.minCellV > 0) rows += R.string.rep_min_cell to ctx.getString(R.string.cell_at, d.minCellV, d.minCellIdx)
         d.maxTemp?.let { rows += R.string.rep_max_temp to f("%.0f °C", it) }
         // at the prices of that day
         val cp = com.vanaccess.bms.data.AppPreferences(ctx).pricesAt(d.startMs)
         if (cp.hasEnergy && d.wh > 0) {
+            rows.sec(R.string.sec_cost)
             rows += R.string.cost_row to f("%.2f %s", com.vanaccess.bms.reports.EnergyCost.cost(d.wh, cp.kwh), cp.currency)
             if (d.km > 0 && cp.hasFuel) rows += R.string.cost_fuel to f("%.2f %s",
                 com.vanaccess.bms.reports.EnergyCost.fuel(d.km, cp.l100, cp.fuel), cp.currency)
         }
-        return rows
+        return dropEmpty(rows)
     }
 
     private fun showDay(d: com.vanaccess.bms.reports.DayReport) {
@@ -368,7 +373,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         }
         col.addView(text(ctx.getString(if (isToday(d)) R.string.day_so_far else R.string.day_24h), cGrey, 12f, false))
         val rows = dayRows(d)
-        rows.forEach { (k, v) -> col.addView(row(ctx.getString(k), v)) }
+        addRows(col, rows)
         if (d.partial) col.addView(text("⚠ " + ctx.getString(R.string.day_partial), cOrange, 12f, false))
         if (d.km > 0) {
             col.addView(text(ctx.getString(R.string.day_routes), Color.WHITE, 14f, true).apply { setPadding(0, (14 * dp).toInt(), 0, (2 * dp).toInt()) })
@@ -393,7 +398,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         com.vanaccess.bms.ui.AppDialog.show(ctx, dayName(d.startMs), body = col, tall = true, buttons = listOf(
             com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(android.R.string.ok), com.vanaccess.bms.ui.AppDialog.GREEN),
             com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.day_share), Color.parseColor("#2A6FB8")) {
-                val txt = "GT-BMS — " + dayName(d.startMs) + "\n" + rows.joinToString("\n") { (k, v) -> ctx.getString(k) + ": " + v }
+                val txt = "GT-BMS — " + dayName(d.startMs) + "\n" + shareText(rows)
                 runCatching { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, txt) }, ctx.getString(R.string.day_share))) }
             }))
@@ -424,9 +429,10 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         }
         val charge = s.type == Session.TYPE_CHARGE
         val rows = mutableListOf<Pair<Int, String>>()
+        rows.sec(if (charge) R.string.sec_charge else if (s.type == Session.TYPE_TRIP) R.string.sec_ride else R.string.sec_energy)
         rows += R.string.rep_duration to dur((s.endMs - s.startMs) / 1000.0)
         rows += R.string.rep_soc to range("${s.i("soc_start")}%", "${s.i("soc_end")}%")
-        rows += R.string.rep_energy to f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh"))
+        if (charge || s.type != Session.TYPE_TRIP) rows += R.string.rep_energy to f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh"))
         if (charge) {
             rows += R.string.rep_avg_current to f("%.1f A", s.avgA)
             rows += R.string.rep_charging_cur to f("%.1f A", s.d("max_current"))
@@ -434,6 +440,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             if (s.d("max_cell_v") > 0) rows += R.string.rep_max_cell to ctx.getString(R.string.cell_at, s.d("max_cell_v"), s.i("max_cell_idx"))
             rows += R.string.rep_max_delta to "${s.i("max_delta_mv")} mV"
             if (s.data.has("stop_reason")) {
+                rows.sec(R.string.sec_stop)
                 val AT = com.vanaccess.bms.ui.AdviceText
                 rows += R.string.rep_stop to AT.stopText(ctx, s.data.optString("stop_reason"),
                     s.data.optString("stop_alarm").ifBlank { null }, s.i("stop_max_idx"), s.d("stop_max_cell"))
@@ -472,23 +479,32 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 rows += R.string.rep_moving to dur(s.d("moving_s"))
                 rows += R.string.rep_max_speed to f("%.0f km/h", s.d("max_speed"))
                 rows += R.string.rep_avg_speed to f("%.1f km/h", s.d("avg_speed"))
-                if (!s.data.isNull("wh_per_km")) rows += R.string.rep_consumption to
-                    f("%.1f Wh/km  •  %.3f Ah/km", s.d("wh_per_km"), s.d("ah_per_km"))
                 rows += R.string.rep_hard_accel to "${s.i("hard_accel")}"
             }
-            if (s.type == Session.TYPE_TRIP) rows += regenRows(s)
+            if (s.type == Session.TYPE_TRIP) {
+                rows.sec(R.string.sec_energy)
+                rows += R.string.rep_energy to f("%.2f Ah  •  %.0f Wh", s.d("ah"), s.d("wh"))
+                if (s.d("distance_km") > 0 && !s.data.isNull("wh_per_km")) rows += R.string.rep_consumption to
+                    f("%.1f Wh/km  •  %.3f Ah/km", s.d("wh_per_km"), s.d("ah_per_km"))
+                rows += regenRows(s)
+            }
+            rows.sec(R.string.sec_battery)
             rows += R.string.rep_max_current to f("%.1f A", s.d("max_current"))
             rows += R.string.rep_min_v to f("%.2f V", s.d("min_v"))
             if (s.d("min_cell_v") > 0) rows += R.string.rep_min_cell to ctx.getString(R.string.cell_at, s.d("min_cell_v"), s.i("min_cell_idx"))
             if (s.i("max_delta_mv") > 0) rows += R.string.rep_max_delta_load to
                 (s.deltaA?.let { ctx.getString(R.string.delta_at, s.i("max_delta_mv"), it) } ?: "${s.i("max_delta_mv")} mV")
         }
-        if (!s.data.isNull("max_temp")) rows += R.string.rep_max_temp to f("%.0f °C", s.d("max_temp"))
+        if (!s.data.isNull("max_temp")) {
+            if (charge) rows.sec(R.string.sec_battery)
+            rows += R.string.rep_max_temp to f("%.0f °C", s.d("max_temp"))
+        }
         // Energy cost (if a price is set in Settings → Vehicle & trips)
         // at the prices in force when it was recorded: a later change does not rewrite it
         val cp = com.vanaccess.bms.data.AppPreferences(ctx).pricesAt(s.startMs)
         if (cp.hasEnergy && s.d("wh") > 0) {
             val cur = cp.currency
+            rows.sec(R.string.sec_cost)
             rows += R.string.cost_row to f("%.2f %s", com.vanaccess.bms.reports.EnergyCost.cost(s.d("wh"), cp.kwh), cur)
             if (!charge && !s.data.isNull("wh_per_km") && s.d("distance_km") > 0) {
                 rows += R.string.cost_per_km to f("%.3f %s", com.vanaccess.bms.reports.EnergyCost.perKm(s.d("wh_per_km"), cp.kwh), cur)
@@ -496,7 +512,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                     rows += R.string.cost_fuel to f("%.2f %s", com.vanaccess.bms.reports.EnergyCost.fuel(s.d("distance_km"), cp.l100, cp.fuel), cur)
             }
         }
-        rows.forEach { (k, v) -> col.addView(row(ctx.getString(k), v)) }
+        addRows(col, dropEmpty(rows))
         badges(s).forEach { col.addView(text(it, cOrange, 13f, true).apply { setPadding(0, (4 * dp).toInt(), 0, 0) }) }
         if (s.type == Session.TYPE_TRIP && s.d("distance_km") <= 0) col.addView(text(ctx.getString(R.string.rep_no_gps), cGrey, 12f, false))
 
@@ -506,11 +522,9 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             val recs = com.vanaccess.bms.ui.AdviceText.forSession(ctx, s) +
                 (if (charge) com.vanaccess.bms.ui.AdviceText.chargerFor(ctx, s)?.recs.orEmpty() else emptyList())
             fragment.activity?.runOnUiThread {
-                recs.forEach { r ->
-                    recBox.addView(text(com.vanaccess.bms.ui.AdviceText.icon(r.level) + " " +
-                        com.vanaccess.bms.ui.AdviceText.text(ctx, r), com.vanaccess.bms.ui.AdviceText.color(r.level), 13f, false)
-                        .apply { setPadding(0, (3 * dp).toInt(), 0, (3 * dp).toInt()) })
-                }
+                if (recs.isNotEmpty()) recBox.addView(secTitle(ctx.getString(R.string.sec_advice)))
+                recs.forEach { r -> recBox.addView(note(com.vanaccess.bms.ui.AdviceText.icon(r.level) + " " +
+                    com.vanaccess.bms.ui.AdviceText.text(ctx, r), com.vanaccess.bms.ui.AdviceText.color(r.level))) }
             }
         }
 
@@ -958,12 +972,64 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     /** Numbers/units read left-to-right even in the Arabic UI. */
     private fun ltr(t: String, color: Int, size: Float) = text("⁦$t⁩", color, size, false)
 
+    /**
+     * Label and value on one line; a long value goes under its label, full width: its parts
+     * never break (core Bidi), so squeezed beside the label it ran out of its column.
+     */
     private fun row(k: String, v: String) = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, (5 * dp).toInt(), 0, (5 * dp).toInt())
-        addView(text(k, cGrey, 13f, false), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
         // Each part whole, the parts in the interface's order (core Bidi)
-        addView(text(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 13f, true).apply { gravity = Gravity.END },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
+        val value = text(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 13.5f, true)
+        val parts = v.split(Regex("\\s+[•·]\\s+"))
+        if (parts.any { it.length > 18 } || v.length + k.length > 44) {
+            orientation = LinearLayout.VERTICAL
+            addView(text(k, cGrey, 13f, false))
+            addView(value.apply { setPadding(0, (2 * dp).toInt(), 0, 0) })
+        } else {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(k, cGrey, 13f, false), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(value.apply { gravity = Gravity.END }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    /** A section heading in a list of rows: its value is this mark. */
+    private val SEC = "\u0000"
+    private fun MutableList<Pair<Int, String>>.sec(title: Int) { add(title to SEC) }
+
+    /** Headings followed by no row are left out. */
+    private fun dropEmpty(rows: List<Pair<Int, String>>) =
+        rows.filterIndexed { i, r -> r.second != SEC || rows.getOrNull(i + 1)?.let { it.second != SEC } == true }
+
+    private fun secTitle(t: String) = text(t, cBlue, 13f, true).apply { setPadding((4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt(), (4 * dp).toInt()) }
+
+    /** Rows in boxes, one per section, a thin line between rows. */
+    private fun addRows(col: LinearLayout, rows: List<Pair<Int, String>>) {
+        var box: LinearLayout? = null
+        fun newBox() = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((12 * dp).toInt(), (2 * dp).toInt(), (12 * dp).toInt(), (2 * dp).toInt())
+            background = GradientDrawable().apply { cornerRadius = 12 * dp; setColor(Color.parseColor("#262A3B")) }
+            col.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        rows.forEach { (k, v) ->
+            if (v == SEC) { col.addView(secTitle(ctx.getString(k))); box = newBox(); return@forEach }
+            val b = box ?: newBox().also { box = it }
+            if (b.childCount > 0) b.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#14FFFFFF")) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, dp.toInt())))
+            b.addView(row(ctx.getString(k), v))
+        }
+    }
+
+    /** The same rows as plain text, headings between dashes. */
+    private fun shareText(rows: List<Pair<Int, String>>) = rows.joinToString("\n") { (k, v) ->
+        if (v == SEC) "\n— " + ctx.getString(k) + " —" else ctx.getString(k) + ": " + v }
+
+    /** A note in a tinted box of its level's colour. */
+    private fun note(t: String, color: Int) = text(t, color, 13f, false).apply {
+        setPadding((10 * dp).toInt(), (8 * dp).toInt(), (10 * dp).toInt(), (8 * dp).toInt())
+        background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor((color and 0x00FFFFFF) or 0x1F000000) }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { bottomMargin = (6 * dp).toInt() }
     }
 }

@@ -94,8 +94,8 @@ class ChargeTracker(
     }
 
     /** Time left of the charge in progress. */
-    fun predict(info: BmsBasicInfo): ChargePredictor.P? =
-        ChargePredictor.predict(info.soc, info.fullCapacity, info.current, learn, rec?.watch, info.remainCapacity, cellOvV)
+    fun predict(info: BmsBasicInfo, target: Int = 0): ChargePredictor.P? =
+        ChargePredictor.predict(info.soc, info.fullCapacity, info.current, learn, rec?.watch, info.remainCapacity, cellOvV, target)
 
     /** The battery is gone for good (another one, or the app closes): save what there is. */
     fun close() { rec?.let { finish(it) } }

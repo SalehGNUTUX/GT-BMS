@@ -66,4 +66,13 @@
     <string name="notifs_delete_n">Delete (%1$d)</string>
     <string name="notifs_delete_q">Delete the selected notifications?</string>
     <string name="notifs_delete_msg">%1$d notifications will be deleted. The others and the reports stay.</string>
+    <string name="eta_step">%1$d %% in %2$s</string>
+    <string name="sec_ride">Ride</string>
+    <string name="sec_energy">Energy</string>
+    <string name="sec_battery">Battery</string>
+    <string name="sec_charge">Charge</string>
+    <string name="sec_stop">End of charge</string>
+    <string name="sec_cost">Cost</string>
+    <string name="sec_level">Charge level</string>
+    <string name="sec_advice">Notes</string>
 </resources>

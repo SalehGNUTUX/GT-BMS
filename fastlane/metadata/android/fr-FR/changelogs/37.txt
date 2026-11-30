@@ -1,0 +1,1 @@
+1.9.8 : pendant la charge, le temps jusqu'à votre limite d'abord, puis 80 % et 90 %, puis seulement la fin ; rapports en sections titrées dans des cadres, remarques teintées selon leur gravité ; les valeurs longues (écart max en charge) ne sont plus coupées.

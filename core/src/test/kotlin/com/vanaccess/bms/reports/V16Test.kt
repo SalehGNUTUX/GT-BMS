@@ -18,6 +18,17 @@ class V16Test {
         assertNull(ChargeTime.estimate(50, 30.0, -3.0))
     }
 
+    @Test fun chargeStepFollowsTheLimitThen80Then90() {
+        // limit 75: 75 first, then 80 and 90, then only the end
+        assertEquals(75, ChargeTime.nextStep(53, 75)); assertEquals(80, ChargeTime.nextStep(75, 75))
+        assertEquals(90, ChargeTime.nextStep(82, 75)); assertNull(ChargeTime.nextStep(90, 75))
+        // limit 90: 90 straight away; no limit (0 or 100): 80 then 90
+        assertEquals(90, ChargeTime.nextStep(53, 90)); assertEquals(80, ChargeTime.nextStep(53, 100))
+        assertEquals(90, ChargeTime.nextStep(82, 0))
+        val p = ChargePredictor.predict(82, 30.0, 5.0, ChargeLearn(), null, 24.6, 99.0, target = 90)!!
+        assertEquals(90, p.step); assertEquals(8 / 100.0 * 30 / 5, p.stepH!!, 1e-9)
+    }
+
     @Test fun coldReducesRange() {
         assertEquals(1.0, RangeEstimator.tempFactor(25.0), 1e-9)
         assertEquals(0.85, RangeEstimator.tempFactor(0.0), 1e-9)

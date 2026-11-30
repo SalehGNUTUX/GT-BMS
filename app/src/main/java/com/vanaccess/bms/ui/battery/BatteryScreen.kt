@@ -449,15 +449,16 @@ class BatteryScreen(
         fun dur(h: Double) = com.vanaccess.bms.ui.Fmt.dur(ctx, h * 3600)
         val R1 = com.vanaccess.bms.reports.SessionRecorder
         val chargeEta = if (charging) com.vanaccess.bms.reports.ChargePredictor.predict(info.soc, info.fullCapacity, info.current,
-            R1.chargeLearn, R1.chargeWatch, info.remainCapacity, if (prefs.knownOvMv > 0) prefs.knownOvMv / 1000.0 else 99.0) else null
+            R1.chargeLearn, R1.chargeWatch, info.remainCapacity, if (prefs.knownOvMv > 0) prefs.knownOvMv / 1000.0 else 99.0,
+            if (prefs.alarmHighEnabled) prefs.alarmHighSoc else 0) else null
         b.tvTimeLeft.text = when {
             // Last minutes before the protection cuts the charge
             chargeEta?.kind == com.vanaccess.bms.reports.ChargePredictor.Kind.CUT_SOON ->
                 if (chargeEta.hours < 2 / 60.0) ctx.getString(R.string.eta_cut_now, chargeEta.cell)
                 else ctx.getString(R.string.eta_cut_soon, Math.ceil(chargeEta.hours * 60).toInt(), chargeEta.cell)
-            // Charging: time to 80 % and to the end
+            // Charging: time to the next level (the limit set, then 80 %, 90 %) and to the end
             chargeEta != null -> listOfNotNull(
-                chargeEta.to80h?.let { ctx.getString(R.string.eta_80, dur(it)) },
+                chargeEta.step?.let { st -> chargeEta.stepH?.let { ctx.getString(R.string.eta_step, st, dur(it)) } },
                 if (chargeEta.kind == com.vanaccess.bms.reports.ChargePredictor.Kind.CUT)
                     (if (chargeEta.hours < 3 / 60.0) ctx.getString(R.string.eta_end_soon)
                      else ctx.getString(R.string.eta_end, dur(chargeEta.hours)))
