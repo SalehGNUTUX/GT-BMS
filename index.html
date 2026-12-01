@@ -7,6 +7,8 @@
 <meta name="description" content="GT-BMS: تطبيق أندرويد حرّ يقرأ بطاريات الليثيوم الذكية عبر البلوتوث — Bestway وJBD وJK وDaly وPowerQueen — مع منبّهات الشحن. الإصدار 1.1.0.">
 <meta name="theme-color" content="#0F1117">
 <link rel="icon" type="image/png" href="site-assets/gt-bms-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+  integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <meta property="og:title" content="GT-BMS · مراقب أنظمة إدارة البطاريات">
 <meta property="og:description" content="اقرأ بطاريتك الذكية عبر البلوتوث: نسبة الشحن، الخلايا، الحرارة، التنبيهات، ومنبّهات اكتمال الشحن وانخفاض البطارية. برنامج حرّ برخصة GPL v3.">
 <meta property="og:image" content="https://salehgnutux.github.io/GT-BMS/site-assets/gt-bms-icon.png">
@@ -61,7 +63,13 @@ h1 b{color:var(--green)}
   text-decoration:none;border:1px solid var(--line);background:var(--card);transition:transform .12s,border-color .12s}
 .btn:hover{transform:translateY(-1px);border-color:var(--blue)}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.btn i{font-size:1.2rem;width:1.3rem;text-align:center;flex:none}
+.btn.android{background:#1F7A4A;border-color:#3DDC84;color:#fff}
+.btn.android:hover{border-color:#9EF0BE}
+.btn.linux{background:#3A3220;border-color:var(--amber);color:#fff}
+.btn.linux:hover{border-color:#FFD98A}
+.btn.deb{background:#4A1430;border-color:#D70A53;color:#fff}
+.btn.deb:hover{border-color:#FF6FA3}
 .meta{color:var(--muted);font-size:.85rem;margin-top:.7rem}
 .hero-icon{justify-self:center;width:min(300px,70vw);filter:drop-shadow(0 20px 50px rgba(33,150,243,.25))}
 .hero-icon img{width:100%;border-radius:22%}
@@ -125,10 +133,23 @@ tr:last-child td{border-bottom:0}
 .release ul{padding-inline-start:1.2rem;color:var(--muted)}
 .release li{margin:.25rem 0}
 .release li b{color:var(--text)}
-.files{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
-.file{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;background:var(--tile);border-radius:12px;padding:.6rem .9rem}
-.file a{color:var(--blue-soft);font-weight:700;text-decoration:none;direction:ltr}
-.file .mono{color:var(--muted);word-break:break-all}
+/* Download cards: one per system, its icon, what it is, the file, its fingerprint */
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.8rem;margin-top:1.1rem}
+.dlc{display:flex;flex-direction:column;gap:.55rem;background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;min-width:0}
+.dlc-h{display:flex;align-items:center;gap:.8rem}
+.dlc-ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.75rem}
+.dlc-ic.android{background:rgba(61,220,132,.14);color:#3DDC84}
+.dlc-ic.linux{background:rgba(245,184,61,.14);color:var(--amber)}
+.dlc-ic.deb{background:rgba(215,10,83,.16);color:#FF4F8B;gap:.1rem;font-size:1.3rem;grid-auto-flow:column}
+.dlc-t b{display:block;font-size:1.05rem}
+.dlc-t small{color:var(--muted);font-size:.85rem}
+.dlc .btn{justify-content:center}
+.dlc .fname{color:var(--text);font-size:.82rem;word-break:break-all}
+.dlc .sha{color:var(--muted);font-size:.72rem;word-break:break-all;line-height:1.5}
+html[dir="rtl"] .dlc .mono{text-align:right}
+.dl-more{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-top:.8rem}
+.dl-more a{color:var(--blue-soft);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+.dl-more a:hover{text-decoration:underline}
 ol.steps{padding-inline-start:1.3rem;color:var(--muted)}
 ol.steps li{margin:.35rem 0}
 ol.steps b{color:var(--text)}
@@ -151,7 +172,8 @@ section,#top{scroll-margin-top:6.5rem}
   .nav a:last-child{margin-inline-end:1.5rem}
   .cta{gap:.55rem}
   .cta .btn{flex:1 1 calc(50% - .3rem);justify-content:center;padding:.8rem 1rem}
-  .cta .btn.primary{flex-basis:100%}
+  .cta .btn.primary,.cta .btn.linux{flex-basis:100%}
+  .dlgrid{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;padding-top:2rem;gap:1.5rem}
   .hero-icon{grid-row:1;width:150px}
   .showcase{grid-template-columns:1fr}
@@ -159,7 +181,6 @@ section,#top{scroll-margin-top:6.5rem}
   th,td{padding:.6rem .7rem}
   h2{font-size:1.35rem}
   section{padding:2rem 0}
-  .file{flex-direction:column}
 }
 @media (max-width:380px){
   .cta .btn{flex-basis:100%}
@@ -168,11 +189,6 @@ section,#top{scroll-margin-top:6.5rem}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm7-18-1 .01V14l-3.5-3.5L6 12l6 6 6-6-1.5-1.5L13 14V2.01z"/></symbol>
-  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></symbol>
-  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .55.22 1.05.59 1.42l9 9a2 2 0 0 0 2.82 0l7-7a2 2 0 0 0 0-2.82zM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8z"/></symbol>
-</svg>
 
 <header class="bar">
   <div class="wrap">
@@ -198,10 +214,11 @@ section,#top{scroll-margin-top:6.5rem}
       <p class="lead" data-lang="ar">GT-BMS تطبيق أندرويد حرّ يتصل بنظام إدارة بطارية الليثيوم (BMS) عبر البلوتوث، فيتعرّف على بروتوكوله تلقائياً ويعرض نسبة الشحن وجهد كل خلية والحرارة والتنبيهات، ويوقظك بمنبّه عند اكتمال الشحن أو انخفاض البطارية.</p>
       <p class="lead" data-lang="en">GT-BMS is a free Android app that talks to your lithium battery's management system over Bluetooth, detects its protocol automatically and shows state of charge, every cell, temperatures and alerts — and rings an alarm when charging completes or the battery runs low.</p>
       <div class="cta">
-        <a class="btn primary" id="dl" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/GT-BMS-v1.9.8-release.apk">
-          <svg><use href="#i-dl"/></svg><span data-lang="ar">تنزيل لأندرويد</span><span data-lang="en">Download for Android</span></a>
-        <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS"><svg><use href="#i-gh"/></svg><span data-lang="ar">المستودع</span><span data-lang="en">Repository</span></a>
-        <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS/releases"><svg><use href="#i-tag"/></svg><span data-lang="ar">الإصدارات</span><span data-lang="en">Releases</span></a>
+        <a class="btn primary android" id="dl" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/GT-BMS-v1.9.8-release.apk">
+          <i class="fa-brands fa-android" aria-hidden="true"></i><span data-lang="ar">تنزيل لأندرويد</span><span data-lang="en">Download for Android</span></a>
+        <a class="btn linux" href="#desktop"><i class="fa-brands fa-linux" aria-hidden="true"></i><span data-lang="ar">للحاسوب · لينكس</span><span data-lang="en">For the computer · Linux</span></a>
+        <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">المستودع</span><span data-lang="en">Repository</span></a>
+        <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS/releases"><i class="fa-solid fa-tag" aria-hidden="true"></i><span data-lang="ar">الإصدارات</span><span data-lang="en">Releases</span></a>
       </div>
       <p class="meta"><span id="dl-meta" class="mono">GT-BMS-v1.9.8-release.apk</span> ·
         <span data-lang="ar">أندرويد 8 فأحدث · رخصة GPL v3</span><span data-lang="en">Android 8+ · GPL v3</span></p>
@@ -357,10 +374,18 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>Crash fixed</b> after leaving with Back, which also stopped monitoring.</li>
       </ul>
       <p class="sub" style="margin:.8rem 0 0"><span data-lang="ar">1.6.0: «مباشر» المستقل، اختبار السعة، وقت الشحن، تكلفة الطاقة، الفرنسية · 1.5.0: الشاحن والشحن، تصاميم «مباشر»، الودجت، التصدير · 1.4.0: نهاية الرحلة، تقارير التفريغ، المدى، التنبيه القصير، حفظ السجل · 1.3.0: التوصيات وصحة البطارية · 1.2.0: تقارير الشحن والرحلات.</span><span data-lang="en">1.6.0: Live on its own, capacity test, charging time, energy cost, French · 1.5.0: charger analysis, Live designs, widget, export · 1.4.0: trip end, discharge reports, range, short alarm, history kept · 1.3.0: recommendations and battery health · 1.2.0: charge and trip reports.</span></p>
-      <div class="files">
-        <div class="file"><a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/GT-BMS-v1.9.8-release.apk">⬇ GT-BMS-v1.9.8-release.apk</a><span class="mono" id="sha">SHA-256: 4649e2eca23f6a6195776549fc56efb5c81566321254541bcafa2e805b9e1e82</span></div>
-        <div class="file"><a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/SHA256SUMS.txt">SHA256SUMS.txt</a>
-          <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/v1.9.8"><span data-lang="ar">صفحة الإصدار ←</span><span data-lang="en">Release page →</span></a></div>
+      <div class="dlgrid">
+        <div class="dlc">
+          <div class="dlc-h"><span class="dlc-ic android"><i class="fa-brands fa-android" aria-hidden="true"></i></span>
+            <span class="dlc-t"><b data-lang="ar">أندرويد</b><b data-lang="en">Android</b><small data-lang="ar">أندرويد 8 فأحدث · ملف APK</small><small data-lang="en">Android 8+ · APK file</small></span></div>
+          <a class="btn android" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/GT-BMS-v1.9.8-release.apk"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل APK</span><span data-lang="en">Download APK</span></a>
+          <span class="mono fname">GT-BMS-v1.9.8-release.apk</span>
+          <span class="mono sha" id="sha">SHA-256: 4649e2eca23f6a6195776549fc56efb5c81566321254541bcafa2e805b9e1e82</span>
+        </div>
+      </div>
+      <div class="dl-more">
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v1.9.8/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/v1.9.8"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
       </div>
     </div>
   </section>
@@ -385,11 +410,25 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>Updates itself</b> (Settings › About): checks each file against SHA256SUMS.txt, tries a new AppImage before putting it in place, installs the deb with the system password. Reports and settings are not touched.</li>
         <li><b>Charge time to the next step</b> and reports in sections, like the phone. <span class="mono">(0.1.5)</span></li>
       </ul>
-      <div class="files">
-        <div class="file"><a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/GT-BMS-desktop-0.1.5-x86_64.AppImage">⬇ GT-BMS-desktop-0.1.5-x86_64.AppImage</a><span class="mono">SHA-256: 15078951b290fb46d7dd9780e357e5fe991785eb446cfb22614ba5e9c5b9f3aa</span></div>
-        <div class="file"><a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/gt-bms-desktop_0.1.5_amd64.deb">⬇ gt-bms-desktop_0.1.5_amd64.deb</a><span class="mono">SHA-256: d6f49334a70f652027c841cc3a40076ebb3af1a14bc185d729202e2b1ba08348</span></div>
-        <div class="file"><a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/SHA256SUMS.txt">SHA256SUMS.txt</a>
-          <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v0.1.5"><span data-lang="ar">صفحة الإصدار ←</span><span data-lang="en">Release page →</span></a></div>
+      <div class="dlgrid">
+        <div class="dlc">
+          <div class="dlc-h"><span class="dlc-ic linux"><i class="fa-brands fa-linux" aria-hidden="true"></i></span>
+            <span class="dlc-t"><b data-lang="ar">لينكس · AppImage</b><b data-lang="en">Linux · AppImage</b><small data-lang="ar">أي توزيعة x86_64 · دون تثبيت</small><small data-lang="en">Any x86_64 distribution · no install</small></span></div>
+          <a class="btn linux" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/GT-BMS-desktop-0.1.5-x86_64.AppImage"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل AppImage</span><span data-lang="en">Download AppImage</span></a>
+          <span class="mono fname">GT-BMS-desktop-0.1.5-x86_64.AppImage</span>
+          <span class="mono sha">SHA-256: 15078951b290fb46d7dd9780e357e5fe991785eb446cfb22614ba5e9c5b9f3aa</span>
+        </div>
+        <div class="dlc">
+          <div class="dlc-h"><span class="dlc-ic deb"><i class="fa-brands fa-debian" aria-hidden="true"></i><i class="fa-brands fa-ubuntu" aria-hidden="true"></i></span>
+            <span class="dlc-t"><b data-lang="ar">ديبيان وأوبونتو · deb</b><b data-lang="en">Debian & Ubuntu · deb</b><small data-lang="ar">حزمة تُثبَّت بـ apt · amd64</small><small data-lang="en">Package installed with apt · amd64</small></span></div>
+          <a class="btn deb" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/gt-bms-desktop_0.1.5_amd64.deb"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل deb</span><span data-lang="en">Download deb</span></a>
+          <span class="mono fname">gt-bms-desktop_0.1.5_amd64.deb</span>
+          <span class="mono sha">SHA-256: d6f49334a70f652027c841cc3a40076ebb3af1a14bc185d729202e2b1ba08348</span>
+        </div>
+      </div>
+      <div class="dl-more">
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v0.1.5"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
       </div>
       <p class="sub" style="margin:.8rem 0 0"><span data-lang="ar">AppImage: <span class="mono">chmod +x GT-BMS-desktop-0.1.5-x86_64.AppImage</span> ثم شغّله. deb (ديبيان وأوبونتو): <span class="mono">sudo apt install ./gt-bms-desktop_0.1.5_amd64.deb</span>. فحص البلوتوث: <span class="mono">--ble-scan 10</span>.</span><span data-lang="en">AppImage: <span class="mono">chmod +x GT-BMS-desktop-0.1.5-x86_64.AppImage</span>, then run it. deb (Debian, Ubuntu): <span class="mono">sudo apt install ./gt-bms-desktop_0.1.5_amd64.deb</span>. Bluetooth check: <span class="mono">--ble-scan 10</span>.</span></p>
     </div>
