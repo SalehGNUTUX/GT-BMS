@@ -70,6 +70,8 @@ h1 b{color:var(--green)}
 .btn.linux:hover{border-color:#FFD98A}
 .btn.deb{background:#4A1430;border-color:#D70A53;color:#fff}
 .btn.deb:hover{border-color:#FF6FA3}
+.btn.rpm{background:#123A5C;border-color:#3C8DD8;color:#fff}
+.btn.rpm:hover{border-color:#8CC4F5}
 .meta{color:var(--muted);font-size:.85rem;margin-top:.7rem}
 .hero-icon{justify-self:center;width:min(300px,70vw);filter:drop-shadow(0 20px 50px rgba(33,150,243,.25))}
 .hero-icon img{width:100%;border-radius:22%}
@@ -141,12 +143,17 @@ tr:last-child td{border-bottom:0}
 .dlc-ic.android{background:rgba(61,220,132,.14);color:#3DDC84}
 .dlc-ic.linux{background:rgba(245,184,61,.14);color:var(--amber)}
 .dlc-ic.deb{background:rgba(215,10,83,.16);color:#FF4F8B;gap:.1rem;font-size:1.3rem;grid-auto-flow:column}
+.dlc-ic.rpm{background:rgba(60,141,216,.16);color:#6FB3F0;gap:.05rem;font-size:1rem;grid-auto-flow:column}
 .dlc-t b{display:block;font-size:1.05rem}
 .dlc-t small{color:var(--muted);font-size:.85rem}
 .dlc .btn{justify-content:center}
 .dlc .fname{color:var(--text);font-size:.82rem;word-break:break-all}
 .dlc .sha{color:var(--muted);font-size:.72rem;word-break:break-all;line-height:1.5}
 html[dir="rtl"] .dlc .mono{text-align:right}
+.cmds{display:flex;flex-direction:column;gap:.45rem;margin-top:.9rem}
+.cmds div{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .7rem}
+.cmds b{color:var(--muted);font-weight:600;font-size:.85rem;min-width:8.5rem}
+.cmds code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:.3rem .55rem;word-break:break-all;unicode-bidi:isolate;text-align:left}
 .dl-more{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-top:.8rem}
 .dl-more a{color:var(--blue-soft);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
 .dl-more a:hover{text-decoration:underline}
@@ -337,7 +344,7 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>مدة الشحن إلى الخطوة التالية</b>: حد الشحن الذي حدّدته أولاً، ثم 80٪ ثم 90٪، ثم نهاية الشحن وحدها. و<b>تقارير أوضح</b>: أقسام بعناوين في مربعات، والملاحظات بلون خطورتها، ولا قيمة مقطوعة بعد الآن. <span class="mono">(1.9.8)</span></li>
         <li><b>التقرير اليومي بوضوح</b>: البطارية أول اليوم، وأدنى نسبة، وآخر اليوم «بعد الشحن». و<b>حذف إشعارات بعينها</b> بزر «تحديد»، و<b>تفريغ تلقائي</b> من تبويب «إشعارات» (يوم، أسبوع، 14 يوماً، شهر، 90 يوماً). <span class="mono">(1.9.7)</span></li>
         <li><b>سجل لكل بطارية</b>: بطارية جديدة تبدأ سجلاً فارغاً، وزر البطارية في «التقارير» يتنقل بين السجلات دون تغيير الاتصال. و<b>المشاركة مع هاتف آخر</b> بزرّي «إرسال» و«استقبال» على شبكة البيت برمز. <span class="mono">(1.9.6)</span></li>
-        <li><b>جديد: GT-BMS للحاسوب (غنو/لينكس)</b>: البطارية عبر بلوتوث الحاسوب، والمزامنة مع الهاتف، وتقارير الاستهلاك والمقارنة بالوقود. <a href="#desktop">AppImage و deb ←</a> و<b>الأسعار بتاريخها</b>: تغيير السعر لا يغيّر تكلفة الرحلات السابقة. <span class="mono">(1.9.5)</span></li>
+        <li><b>جديد: GT-BMS للحاسوب (غنو/لينكس)</b>: البطارية عبر بلوتوث الحاسوب، والمزامنة مع الهاتف، وتقارير الاستهلاك والمقارنة بالوقود. <a href="#desktop">AppImage و deb و rpm ←</a> و<b>الأسعار بتاريخها</b>: تغيير السعر لا يغيّر تكلفة الرحلات السابقة. <span class="mono">(1.9.5)</span></li>
         <li><b>قيم مقروءة بكل لغة واتجاه</b>: النطاقات بترتيب الزمن، والمدد القصيرة بالدقائق، والأرقام بوحداتها سليمة. و<b>تصاميم جديدة للبطارية</b>: سائل أزرق يميل مع الهاتف، خلايا ملونة أو بلون واحد، أفقي، عدّاد. و<b>إفساح البطارية للحاسوب ينتهي وحده</b> إن لم يستعملها أو غادرتَ شبكة البيت، فلا تضيع رحلة. <span class="mono">(1.9.3–1.9.5)</span></li>
         <li><b>المزامنة مع GT-BMS على الحاسوب</b> عبر شبكة البيت فقط برمز اقتران: التقارير والإشعارات و<b>قراءة البطارية المباشرة</b>، و<b>إفساح اتصال البطارية للحاسوب</b> أثناء الشحن ثم استعادته. و<b>الفرنسية</b> في لغة التطبيق. <span class="mono">(1.9.0–1.9.2)</span></li>
         <li><b>منبه الشحن بزرّين</b>: «فصلتُ الشاحن» أو «ذكّرني بعد دقائق» حسب النسبة، ولا يوقفه زر الرجوع. و<b>تبويب «إشعارات»</b> يحفظ كل ما ينشره التطبيق، بتفريغ يدوي أو تلقائي اختياري. <span class="mono">(1.8.1–1.8.2)</span></li>
@@ -357,7 +364,7 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>Charge time to the next step</b>: your charge limit first, then 80 % and 90 %, then only the end. And <b>clearer reports</b>: titled sections in boxes, notes coloured by how serious they are, and no value cut off any more. <span class="mono">(1.9.8)</span></li>
         <li><b>A clearer daily report</b>: the battery at the start of the day, its lowest, and its end “after charging”. And <b>delete chosen notifications</b> with “Select”, plus <b>auto-clear</b> from the Notifications tab (a day, a week, 14 days, a month, 90 days). <span class="mono">(1.9.7)</span></li>
         <li><b>A record for each battery</b>: a new battery starts an empty record, and the battery button in Reports switches between records without changing the link. And <b>sharing with another phone</b> with “send” and “receive” buttons, over the home network with a code. <span class="mono">(1.9.6)</span></li>
-        <li><b>New: GT-BMS for the computer (GNU/Linux)</b>: the battery over the computer's Bluetooth, sync with the phone, consumption reports against fuel. <a href="#desktop">AppImage and deb →</a> And <b>dated prices</b>: a new price leaves past trips' cost unchanged. <span class="mono">(1.9.5)</span></li>
+        <li><b>New: GT-BMS for the computer (GNU/Linux)</b>: the battery over the computer's Bluetooth, sync with the phone, consumption reports against fuel. <a href="#desktop">AppImage, deb and rpm →</a> And <b>dated prices</b>: a new price leaves past trips' cost unchanged. <span class="mono">(1.9.5)</span></li>
         <li><b>Values read right in every language and direction</b>: ranges in time order, short durations in minutes, numbers kept with their units. And <b>new battery designs</b>: blue liquid that tilts with the phone, coloured or single-colour cells, horizontal, dial. A <b>link left to the computer ends by itself</b> when it is unused or you leave the home Wi-Fi, so no trip is lost. <span class="mono">(1.9.3–1.9.5)</span></li>
         <li><b>Sync with GT-BMS on the computer</b> over the home network only, with a pairing code: reports, notifications and the <b>live battery reading</b>; and <b>leave the battery link to the computer</b> while charging, then take it back. <b>French</b> in the app-language choice. <span class="mono">(1.9.0–1.9.2)</span></li>
         <li><b>Charge alarms with two buttons</b>: “I unplugged it” or “remind me in N min” by the percentage; Back no longer stops them. And a <b>Notifications tab</b> keeping everything the app posted, cleared by hand or, if you choose, automatically. <span class="mono">(1.8.1–1.8.2)</span></li>
@@ -391,46 +398,61 @@ section,#top{scroll-margin-top:6.5rem}
   </section>
 
   <section id="desktop">
-    <h2 data-lang="ar">GT-BMS للحاسوب 0.1.5</h2><h2 data-lang="en">GT-BMS for the computer 0.1.5</h2>
-    <p class="sub"><span data-lang="ar">غنو/لينكس (x86_64) · 30 نوفمبر 2026 · للقراءة فقط مثل الهاتف · Java مضمّنة، لا يلزم تثبيت شيء</span><span data-lang="en">GNU/Linux (x86_64) · 30 November 2026 · read-only like the phone · Java bundled, nothing else to install</span></p>
+    <h2 data-lang="ar">GT-BMS للحاسوب 0.1.6</h2><h2 data-lang="en">GT-BMS for the computer 0.1.6</h2>
+    <p class="sub"><span data-lang="ar">غنو/لينكس (x86_64) · 1 ديسمبر 2026 · للقراءة فقط مثل الهاتف · Java مضمّنة، لا يلزم تثبيت شيء</span><span data-lang="en">GNU/Linux (x86_64) · 1 December 2026 · read-only like the phone · Java bundled, nothing else to install</span></p>
     <div class="release">
       <ul data-lang="ar">
         <li><b>البطارية عبر بلوتوث الحاسوب</b> (BlueZ، دون صلاحيات root): بحث، واكتشاف البروتوكول، وإعادة الاتصال. يطلب من الهاتف ترك البطارية ثم يعيدها إليه.</li>
         <li><b>المزامنة مع الهاتف</b> على شبكة البيت فقط برمز: التقارير، والإشعارات، والقراءة المباشرة، والأسعار، وتصميم البطارية. آخر قراءة تبقى محفوظة بوقتها.</li>
         <li><b>التقارير على شاشة كبيرة</b>: الكل، الشحن، الرحلات، اليومي، مع رسم لكل تقرير. و<b>الاستهلاك</b>: التكلفة والمقارنة بالوقود للمسافة نفسها، شهراً بشهر، كل تقرير بأسعار يومه.</li>
         <li><b>منبهات</b> الاكتمال والخلية والانخفاض: نافذة وسط الشاشة وإشعار بزرّين. وتصاميم البطارية نفسها التي في الهاتف، بالعربية والإنجليزية والفرنسية.</li>
-        <li><b>يتحدّث من داخله</b> (الإعدادات › حول): يطابق البصمة مع SHA256SUMS.txt، ويجرّب AppImage الجديد قبل أن يضعه مكان القديم، وdeb عبر كلمة سر النظام. التقارير والإعدادات لا تُمسّ.</li>
+        <li><b>يتحدّث من داخله</b> (الإعدادات › حول): يطابق البصمة مع SHA256SUMS.txt، ويجرّب AppImage الجديد قبل أن يضعه مكان القديم، وdeb وrpm عبر كلمة سر النظام. التقارير والإعدادات لا تُمسّ.</li>
         <li><b>مدة الشحن إلى الخطوة التالية</b> وتقارير مقسّمة إلى أقسام، مثل الهاتف. <span class="mono">(0.1.5)</span></li>
+        <li><b>حزمة rpm</b> لفيدورا وريد هات وأوبن سوزي، والتحديث الذاتي يثبّتها عبر dnf أو zypper. <span class="mono">(0.1.6)</span></li>
       </ul>
       <ul data-lang="en">
         <li><b>The battery over the computer's Bluetooth</b> (BlueZ, no root): scan, protocol detection, reconnection. The phone is asked to step aside and gets the battery back afterwards.</li>
         <li><b>Sync with the phone</b>, home network only, with a code: reports, notifications, live reading, prices and the battery design. The last reading stays saved with its time.</li>
         <li><b>Reports on a big screen</b>: all, charges, trips, daily, each with a chart. And <b>consumption</b>: cost against fuel for the same distance, month by month, each report at the prices of its day.</li>
         <li><b>Alarms</b> (full, early cell, low): a window in the middle of the screen and a notification with two buttons. The phone's battery designs, in Arabic, English and French.</li>
-        <li><b>Updates itself</b> (Settings › About): checks each file against SHA256SUMS.txt, tries a new AppImage before putting it in place, installs the deb with the system password. Reports and settings are not touched.</li>
+        <li><b>Updates itself</b> (Settings › About): checks each file against SHA256SUMS.txt, tries a new AppImage before putting it in place, installs the deb or rpm with the system password. Reports and settings are not touched.</li>
         <li><b>Charge time to the next step</b> and reports in sections, like the phone. <span class="mono">(0.1.5)</span></li>
+        <li><b>An rpm package</b> for Fedora, Red Hat and openSUSE; self-update installs it with dnf or zypper. <span class="mono">(0.1.6)</span></li>
       </ul>
       <div class="dlgrid">
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic linux"><i class="fa-brands fa-linux" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">لينكس · AppImage</b><b data-lang="en">Linux · AppImage</b><small data-lang="ar">أي توزيعة x86_64 · دون تثبيت</small><small data-lang="en">Any x86_64 distribution · no install</small></span></div>
-          <a class="btn linux" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/GT-BMS-desktop-0.1.5-x86_64.AppImage"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل AppImage</span><span data-lang="en">Download AppImage</span></a>
-          <span class="mono fname">GT-BMS-desktop-0.1.5-x86_64.AppImage</span>
-          <span class="mono sha">SHA-256: 15078951b290fb46d7dd9780e357e5fe991785eb446cfb22614ba5e9c5b9f3aa</span>
+          <a class="btn linux" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.6/GT-BMS-desktop-0.1.6-x86_64.AppImage"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل AppImage</span><span data-lang="en">Download AppImage</span></a>
+          <span class="mono fname">GT-BMS-desktop-0.1.6-x86_64.AppImage</span>
+          <span class="mono sha">SHA-256: b8d13e2a768deba6e5d7a9b29f9c2beaf3db985e38947d08feb42a5aa3a35a86</span>
         </div>
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic deb"><i class="fa-brands fa-debian" aria-hidden="true"></i><i class="fa-brands fa-ubuntu" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">ديبيان وأوبونتو · deb</b><b data-lang="en">Debian & Ubuntu · deb</b><small data-lang="ar">حزمة تُثبَّت بـ apt · amd64</small><small data-lang="en">Package installed with apt · amd64</small></span></div>
-          <a class="btn deb" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/gt-bms-desktop_0.1.5_amd64.deb"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل deb</span><span data-lang="en">Download deb</span></a>
-          <span class="mono fname">gt-bms-desktop_0.1.5_amd64.deb</span>
-          <span class="mono sha">SHA-256: d6f49334a70f652027c841cc3a40076ebb3af1a14bc185d729202e2b1ba08348</span>
+          <a class="btn deb" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.6/gt-bms-desktop_0.1.6_amd64.deb"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل deb</span><span data-lang="en">Download deb</span></a>
+          <span class="mono fname">gt-bms-desktop_0.1.6_amd64.deb</span>
+          <span class="mono sha">SHA-256: cf1115591c328eb7469f0dc3e67e9c677a5a70089aa0759358abde3810606226</span>
+        </div>
+        <div class="dlc">
+          <div class="dlc-h"><span class="dlc-ic rpm"><i class="fa-brands fa-fedora" aria-hidden="true"></i><i class="fa-brands fa-redhat" aria-hidden="true"></i><i class="fa-brands fa-suse" aria-hidden="true"></i></span>
+            <span class="dlc-t"><b data-lang="ar">فيدورا وأوبن سوزي · rpm</b><b data-lang="en">Fedora & openSUSE · rpm</b><small data-lang="ar">حزمة تُثبَّت بـ dnf أو zypper · x86_64</small><small data-lang="en">Package installed with dnf or zypper · x86_64</small></span></div>
+          <a class="btn rpm" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.6/gt-bms-desktop-0.1.6-1.x86_64.rpm"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل rpm</span><span data-lang="en">Download rpm</span></a>
+          <span class="mono fname">gt-bms-desktop-0.1.6-1.x86_64.rpm</span>
+          <span class="mono sha">SHA-256: 3fec83fe8862512041ca08c11c46f30f81ed63f197616023e69f992e1cc3470f</span>
         </div>
       </div>
       <div class="dl-more">
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.5/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v0.1.5"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v0.1.6/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v0.1.6"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
       </div>
-      <p class="sub" style="margin:.8rem 0 0"><span data-lang="ar">AppImage: <span class="mono">chmod +x GT-BMS-desktop-0.1.5-x86_64.AppImage</span> ثم شغّله. deb (ديبيان وأوبونتو): <span class="mono">sudo apt install ./gt-bms-desktop_0.1.5_amd64.deb</span>. فحص البلوتوث: <span class="mono">--ble-scan 10</span>.</span><span data-lang="en">AppImage: <span class="mono">chmod +x GT-BMS-desktop-0.1.5-x86_64.AppImage</span>, then run it. deb (Debian, Ubuntu): <span class="mono">sudo apt install ./gt-bms-desktop_0.1.5_amd64.deb</span>. Bluetooth check: <span class="mono">--ble-scan 10</span>.</span></p>
+      <div class="cmds">
+        <div><b data-lang="ar">AppImage</b><b data-lang="en">AppImage</b><code dir="ltr">chmod +x GT-BMS-desktop-0.1.6-x86_64.AppImage &amp;&amp; ./GT-BMS-desktop-0.1.6-x86_64.AppImage</code></div>
+        <div><b data-lang="ar">ديبيان وأوبونتو</b><b data-lang="en">Debian, Ubuntu</b><code dir="ltr">sudo apt install ./gt-bms-desktop_0.1.6_amd64.deb</code></div>
+        <div><b data-lang="ar">فيدورا وريد هات</b><b data-lang="en">Fedora, Red Hat</b><code dir="ltr">sudo dnf install ./gt-bms-desktop-0.1.6-1.x86_64.rpm</code></div>
+        <div><b data-lang="ar">أوبن سوزي</b><b data-lang="en">openSUSE</b><code dir="ltr">sudo zypper install --allow-unsigned-rpm ./gt-bms-desktop-0.1.6-1.x86_64.rpm</code></div>
+        <div><b data-lang="ar">فحص البلوتوث (خيار)</b><b data-lang="en">Bluetooth check (option)</b><code dir="ltr">--ble-scan 10</code></div>
+      </div>
     </div>
   </section>
 

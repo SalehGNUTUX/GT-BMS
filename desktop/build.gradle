@@ -8,7 +8,7 @@ plugins {
     id 'org.jetbrains.compose' version '1.8.2'
 }
 
-version = '0.1.5'
+version = '0.1.6'
 
 dependencies {
     implementation project(':core')
@@ -54,7 +54,7 @@ compose.desktop {
     application {
         mainClass = 'com.gnutux.gtbms.desktop.MainKt'
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             // the bundled Java keeps only what is used: SQLite needs java.sql, the texts java.xml, D-Bus (BlueZ) jdk.security.auth
             modules('java.sql', 'java.logging', 'java.xml', 'jdk.security.auth')
             packageName = 'gt-bms-desktop'
@@ -65,6 +65,7 @@ compose.desktop {
             linux {
                 iconFile.set(project.file('src/main/resources/icon.png'))
                 debMaintainer = 'gnutux.arabic@gmail.com'
+                rpmLicenseType = 'GPL-3.0-or-later'
                 menuGroup = 'Utility'
                 appCategory = 'Utility'
                 shortcut = true

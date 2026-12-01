@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
  *  - AppImage: the new file is tried (`--version`) and then put in place of the running one, no
  *    root needed; the previous one is kept in ~/.cache/gt-bms/updates/previous.AppImage.
  *  - deb: installed through `pkexec apt-get install` (the system asks for the password).
+ *  - rpm: the same through `pkexec dnf install` (or zypper on openSUSE).
  * Reports and settings live in the home folder and are not touched.
  */
 object Updater {
@@ -24,7 +25,7 @@ object Updater {
     private const val API = "https://api.github.com/repos/$REPO/releases?per_page=30"
     const val PAGE = "https://github.com/$REPO/releases"
 
-    enum class Kind { APPIMAGE, DEB, OTHER }
+    enum class Kind { APPIMAGE, DEB, RPM, OTHER }
     data class Asset(val name: String, val url: String, val size: Long)
     data class Release(val version: String, val tag: String, val notes: String, val page: String, val assets: List<Asset>)
 
@@ -46,12 +47,14 @@ object Updater {
         runCatching { Monitor::class.java.getResource("/gtbms-desktop-version.txt")!!.readText().trim() }.getOrDefault("0")
     }
 
-    /** How this copy was installed: the AppImage runtime sets APPIMAGE; the deb lives in /opt. */
+    /** How this copy was installed: the AppImage runtime sets APPIMAGE; the deb and the rpm both live in /opt. */
     val kind: Kind by lazy {
         when {
             !System.getenv("APPIMAGE").isNullOrBlank() -> Kind.APPIMAGE
-            System.getProperty("java.home").orEmpty().startsWith("/opt/gt-bms-desktop") -> Kind.DEB
-            else -> Kind.OTHER
+            !System.getProperty("java.home").orEmpty().startsWith("/opt/gt-bms-desktop") -> Kind.OTHER
+            File("/var/lib/dpkg/info/gt-bms-desktop.list").exists() -> Kind.DEB
+            run(listOf("rpm", "-q", "gt-bms-desktop"), 20).first -> Kind.RPM
+            else -> Kind.DEB
         }
     }
 
@@ -116,6 +119,7 @@ object Updater {
         val wanted = when (kind) {
             Kind.APPIMAGE -> r.assets.firstOrNull { it.name.endsWith(".AppImage") }
             Kind.DEB -> r.assets.firstOrNull { it.name.endsWith(".deb") }
+            Kind.RPM -> r.assets.firstOrNull { it.name.endsWith(".rpm") }
             Kind.OTHER -> null
         } ?: run { state.value = State.Failed(Tr["updManual"], r); return }
         val sums = r.assets.firstOrNull { it.name == "SHA256SUMS.txt" }
@@ -128,7 +132,11 @@ object Updater {
             download(wanted, file) { state.value = State.Downloading(r, it) }
             if (sha256(file) != expected) { file.delete(); throw IllegalStateException(Tr["updBadSum"]) }
             state.value = State.Installing(r)
-            state.value = if (kind == Kind.APPIMAGE) replaceAppImage(r, file) else installDeb(r, file)
+            state.value = when (kind) {
+                Kind.APPIMAGE -> replaceAppImage(r, file)
+                Kind.RPM -> installRpm(r, file)
+                else -> installDeb(r, file)
+            }
         } catch (e: Exception) {
             state.value = State.Failed(e.message ?: e.toString(), r)
         }
@@ -156,13 +164,27 @@ object Updater {
         return State.Done(r, listOf(target.absolutePath))
     }
 
-    private fun installDeb(r: Release, file: File): State {
+    private fun installDeb(r: Release, file: File): State =
+        systemInstall(r, file, listOf("apt-get", "install", "-y", file.absolutePath), Tr["updDebHand"])
+
+    /** dnf (Fedora, RHEL…) or zypper (openSUSE); the rpm is not signed, its SHA-256 was checked above. */
+    private fun installRpm(r: Release, file: File): State {
+        val hand = Tr["updRpmHand"]
+        val cmd = when {
+            File("/usr/bin/dnf").canExecute() -> listOf("dnf", "install", "-y", file.absolutePath)
+            File("/usr/bin/zypper").canExecute() -> listOf("zypper", "--non-interactive", "install", "--allow-unsigned-rpm", file.absolutePath)
+            else -> return State.Failed(String.format(java.util.Locale.US, hand, file.absolutePath), r)
+        }
+        return systemInstall(r, file, cmd, hand)
+    }
+
+    private fun systemInstall(r: Release, file: File, cmd: List<String>, hand: String): State {
         val pk = listOf("/usr/bin/pkexec", "/bin/pkexec").firstOrNull { File(it).canExecute() }
-            ?: return State.Failed(String.format(java.util.Locale.US, Tr["updDebHand"], file.absolutePath), r)
-        val p = ProcessBuilder(pk, "apt-get", "install", "-y", file.absolutePath).redirectErrorStream(true).start()
+            ?: return State.Failed(String.format(java.util.Locale.US, hand, file.absolutePath), r)
+        val p = ProcessBuilder(listOf(pk) + cmd).redirectErrorStream(true).start()
         val log = p.inputStream.bufferedReader().readText()
         if (!p.waitFor(15, TimeUnit.MINUTES) || p.exitValue() != 0)
-            return State.Failed(String.format(java.util.Locale.US, Tr["updDebHand"], file.absolutePath) +
+            return State.Failed(String.format(java.util.Locale.US, hand, file.absolutePath) +
                 (log.lines().lastOrNull { it.isNotBlank() }?.let { "\n$it" } ?: ""), r)
         file.delete()
         return State.Done(r, listOf("/opt/gt-bms-desktop/bin/gt-bms-desktop"))
