@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.9.9: consumption over a period, as on the computer -->
+    <string name="cons_title">Consumption</string>
+    <string name="cons_week">Week</string>
+    <string name="cons_month">Month</string>
+    <string name="cons_year">Year</string>
+    <string name="cons_fuel">The same distance with fuel</string>
+    <string name="cons_saved">Saved with electricity</string>
+    <string name="cons_months">Month by month</string>
+    <string name="cons_at_their_prices">Each report at the prices of its day: a new price applies from then on.</string>
+    <string name="cons_set_prices">For the cost and the fuel comparison, enter the electricity and fuel prices in Settings.</string>
+    <string name="cons_empty">No trips in this period.</string>
+</resources>

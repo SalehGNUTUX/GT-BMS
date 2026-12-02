@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vanaccess.bms.reports.Consumption
 import com.vanaccess.bms.reports.DayReport
 import com.vanaccess.bms.reports.EnergyCost
 import com.vanaccess.bms.reports.Point
@@ -33,7 +34,7 @@ import java.util.Locale
 /** The report lists, as on the phone: all, charges, trips, daily; and the consumption over time. */
 private enum class Filter(val label: () -> String) {
     ALL({ Res.s("rep_all") }), CHARGES({ Res.s("rep_charges") }), TRIPS({ Res.s("rep_trips") }),
-    DAILY({ Res.s("rep_daily") }), USE({ Tr["consTitle"] })
+    DAILY({ Res.s("rep_daily") }), USE({ Res.s("cons_title") })
 }
 
 @Composable
@@ -159,14 +160,13 @@ internal fun costRows(s: Session, set: Settings): List<Pair<String, String>> {
 private fun DailyList(all: List<Session>, monitor: Monitor) {
     val days = remember(all) { runCatching { DayReport.all(all) }.getOrDefault(emptyList()) }
     var picked by remember(days) { mutableStateOf(days.firstOrNull()) }
-    val dayFmt = SimpleDateFormat("EEEE", Tr.locale)
     val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(days) { d ->
                 Column(Modifier.fillMaxWidth().background(if (d == picked) Palette.tile else Palette.card, RoundedCornerShape(14.dp))
                     .clickable { picked = d }.padding(12.dp)) {
-                    Text("📅 " + dayFmt.format(Date(d.startMs)) + "  " + iso(dateFmt.format(Date(d.startMs))), color = Palette.blue, fontWeight = FontWeight.Bold)
+                    Text("📅 " + Tr.weekday(d.startMs) + "  " + iso(dateFmt.format(Date(d.startMs))), color = Palette.blue, fontWeight = FontWeight.Bold)
                     Text(para(line(Res.plural("day_trips", d.tripCount), if (d.km > 0) f("%.2f km", d.km) else null, if (d.wh > 0) f("%.0f Wh", d.wh) else null,
                         if (d.chargeCount > 0) Res.plural("day_charges", d.chargeCount) else null)), color = Palette.text, fontSize = 13.sp)
                 }
@@ -235,62 +235,46 @@ private fun dayRows(d: DayReport, set: Settings): List<Pair<String, String>> {
 
 // ── Consumption over time, against fuel ──────────────────────────────────
 
-/** Trips grouped by period: distance, energy, cost, and what the same distance costs in fuel. */
+/** Trips grouped by period: distance, energy, cost, and what the same distance costs in fuel (core Consumption, as on the phone). */
 @Composable
 private fun ConsumptionPage(all: List<Session>, monitor: Monitor) {
     val set = monitor.settings
     var days by remember { mutableStateOf(30) }
     val now = System.currentTimeMillis()
-    val trips = all.filter { it.type == Session.TYPE_TRIP && (days == 0 || it.startMs >= now - days * 86_400_000L) }
-    val charges = all.filter { it.type == Session.TYPE_CHARGE && (days == 0 || it.startMs >= now - days * 86_400_000L) }
+    val trips = Consumption.within(all.filter { it.type == Session.TYPE_TRIP }, days, now)
+    val charges = Consumption.within(all.filter { it.type == Session.TYPE_CHARGE }, days, now)
+    val sum = Consumption.of(trips, charges, set::pricesAt)
+    val p = set.pricesAt(now)
+    val cur = p.currency
     DetailCard(Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(7, 30, 365, 0).forEach { n ->
-                FilterChip(selected = days == n, onClick = { days = n }, label = { Text(if (n == 0) Res.s("rep_all") else String.format(java.util.Locale.US, Tr["consDays"], n)) })
+            listOf(7 to "cons_week", 30 to "cons_month", 365 to "cons_year", 0 to "rep_all").forEach { (n, l) ->
+                FilterChip(selected = days == n, onClick = { days = n }, label = { Text(Res.s(l)) })
             }
         }
         Spacer(Modifier.height(10.dp))
-        val km = trips.sumOf { it.d("distance_km") }
-        val wh = trips.sumOf { it.d("wh") }
-        val withKm = trips.filter { it.d("distance_km") > 0 && !it.b("energy_partial") }
-        val whKm = withKm.sumOf { it.d("distance_km") }.takeIf { it > 0 }?.let { withKm.sumOf { t -> t.d("wh") } / it }
-        val regen = trips.sumOf { it.d("regen_wh") }
+        if (sum.trips == 0 && sum.charges == 0) { Text(Res.s("cons_empty"), color = Palette.grey, fontSize = 13.sp); return@DetailCard }
         val rows = mutableListOf<Pair<String, String>>()
-        rows += Res.s("rep_trips") to "${trips.size}"
-        rows += Res.s("rep_distance") to f("%.1f km", km)
-        rows += Res.s("rep_energy") to line(f("%.0f Wh", wh), f("%.2f kWh", wh / 1000))
-        whKm?.let { rows += Res.s("rep_consumption") to f("%.1f Wh/km", it) }
-        if (regen >= 0.5) rows += Res.s("regen_energy") to line(f("%.0f Wh", regen), RegenMeter.sharePct(regen, wh)?.let { f("%.1f%%", it) })
-        rows += Res.s("rep_charges") to line("${charges.size}", f("%.1f Ah", charges.sumOf { it.d("ah") }), f("%.0f Wh", charges.sumOf { it.d("wh") }))
-        // each trip at the prices of its day
-        val priced = trips.map { it to set.pricesAt(it.startMs) }
-        val cur = set.pricesAt(now).currency
-        if (priced.any { it.second.hasEnergy }) {
-            val elec = priced.sumOf { (t, p) -> if (p.hasEnergy) EnergyCost.cost(t.d("wh"), p.kwh) else 0.0 }
-            rows += Res.s("cost_row") to f("%.2f %s", elec, cur)
-            if (km > 0) rows += Res.s("cost_per_km") to f("%.3f %s", elec / km, cur)
-            if (priced.any { it.second.hasFuel } && km > 0) {
-                val fuel = priced.sumOf { (t, p) -> if (p.hasFuel) EnergyCost.fuel(t.d("distance_km"), p.l100, p.fuel) else 0.0 }
-                val litres = priced.sumOf { (t, p) -> t.d("distance_km") * p.l100 / 100 }
-                rows += Tr["consFuel"] to line(f("%.2f %s", fuel, cur), f("%.1f L", litres))
-                rows += Tr["consSaved"] to f("%.2f %s", fuel - elec, cur)
-            }
-        }
-        Rows(rows)
-        Text(Tr["consAtTheirPrices"], color = Palette.grey, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-        if (set.priceKwh <= 0 || set.fuelPrice <= 0) Text(Tr["consSetPrices"], color = Palette.grey, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        // Month by month
-        val months = trips.groupBy { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.startMs)) }.toSortedMap(compareByDescending { it })
+        rows += Res.s("sec_ride") to SEC
+        rows += Res.s("rep_trips") to "${sum.trips}"
+        if (sum.km > 0) rows += Res.s("rep_distance") to f("%.1f km", sum.km)
+        rows += Res.s("rep_energy") to line(f("%.0f Wh", sum.wh), f("%.2f kWh", sum.wh / 1000))
+        sum.whPerKm?.let { rows += Res.s("rep_consumption") to f("%.1f Wh/km", it) }
+        if (sum.regenWh >= 0.5) rows += Res.s("regen_energy") to line(f("%.0f Wh", sum.regenWh), RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) })
+        rows += Res.s("sec_charge") to SEC
+        if (sum.charges > 0) rows += Res.s("rep_charges") to line(Res.plural("day_charges", sum.charges), f("%.1f Ah", sum.chargedAh), f("%.0f Wh", sum.chargedWh))
+        rows += Res.s("sec_cost") to SEC
+        sum.elec?.let { rows += Res.s("cost_row") to f("%.2f %s", it, cur) }
+        sum.perKm?.let { rows += Res.s("cost_per_km") to f("%.3f %s", it, cur) }
+        sum.fuel?.let { rows += Res.s("cons_fuel") to line(f("%.2f %s", it, cur), sum.litres?.let { l -> f("%.1f L", l) }) }
+        sum.saved?.let { rows += Res.s("cons_saved") to f("%.2f %s", it, cur) }
+        Rows(dropEmpty(rows))
+        Text(if (p.hasEnergy && p.hasFuel) Res.s("cons_at_their_prices") else Tr["consSetPrices"], color = Palette.grey, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        val months = Consumption.months(trips, set::pricesAt)
         if (months.size > 1) {
-            Text(Tr["consMonths"], color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-            months.forEach { (m, l) ->
-                val mkm = l.sumOf { it.d("distance_km") }; val mwh = l.sumOf { it.d("wh") }
-                val pr = l.map { it to set.pricesAt(it.startMs) }
-                val me = pr.sumOf { (t, p) -> if (p.hasEnergy) EnergyCost.cost(t.d("wh"), p.kwh) else 0.0 }
-                val mf = pr.sumOf { (t, p) -> if (p.hasFuel) EnergyCost.fuel(t.d("distance_km"), p.l100, p.fuel) else 0.0 }
-                Rows(listOf(iso(m) to line(f("%.1f km", mkm), f("%.0f Wh", mwh),
-                    if (me > 0) f("%.2f %s", me, cur) else null, if (mf > 0) "⛽ " + f("%.2f %s", mf, cur) else null)))
-            }
+            Text(Res.s("cons_months"), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+            Rows(months.map { m -> iso(m.key) to line(f("%.1f km", m.km), f("%.0f Wh", m.wh),
+                if (m.elec > 0) f("%.2f %s", m.elec, cur) else null, if (m.fuel > 0) "⛽ " + f("%.2f %s", m.fuel, cur) else null) })
         }
     }
 }

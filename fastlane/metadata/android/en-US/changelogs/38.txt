@@ -1,0 +1,1 @@
+1.9.9: new Consumption reports, as on the computer: week, month, year or all; distance, energy, Wh/km, charges, cost, cost per km, the same distance with fuel and what electricity saved, then month by month, each trip at the prices of its day.

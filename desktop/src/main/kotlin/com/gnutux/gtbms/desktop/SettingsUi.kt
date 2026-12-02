@@ -241,7 +241,7 @@ private fun PrefsPage(monitor: Monitor) {
     Page {
         Text(Res.s("cost_title"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text(Res.s("cost_desc"), color = Palette.grey, fontSize = 13.sp)
-        Text(Tr["consAtTheirPrices"], color = Palette.grey, fontSize = 13.sp)
+        Text(Res.s("cons_at_their_prices"), color = Palette.grey, fontSize = 13.sp)
         fun num(v: Double) = if (v > 0) v.toString().removeSuffix(".0") else ""
         var price by remember { mutableStateOf(num(s.priceKwh)) }
         var cur by remember { mutableStateOf(s.currency) }

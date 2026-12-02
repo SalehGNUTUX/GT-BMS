@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cons_title">الاستهلاك</string>
+    <string name="cons_week">أسبوع</string>
+    <string name="cons_month">شهر</string>
+    <string name="cons_year">سنة</string>
+    <string name="cons_fuel">المسافة نفسها بالوقود</string>
+    <string name="cons_saved">الفرق لصالح الكهرباء</string>
+    <string name="cons_months">شهراً بشهر</string>
+    <string name="cons_at_their_prices">كل تقرير بأسعار يومه: تغيير السعر يسري على ما بعده فقط.</string>
+    <string name="cons_set_prices">لحساب التكلفة والمقارنة بالوقود: أدخل سعر الكهرباء والوقود في الإعدادات.</string>
+    <string name="cons_empty">لا رحلات في هذه المدة.</string>
+</resources>

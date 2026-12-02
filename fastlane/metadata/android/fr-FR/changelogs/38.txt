@@ -1,0 +1,1 @@
+1.9.9 : nouveaux rapports Consommation, comme sur l'ordinateur : semaine, mois, année ou tout ; distance, énergie, Wh/km, charges, coût, coût par km, la même distance en carburant et l'économie de l'électricité, puis mois par mois, chaque trajet aux prix de son jour.

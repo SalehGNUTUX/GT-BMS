@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cons_title">Consommation</string>
+    <string name="cons_week">Semaine</string>
+    <string name="cons_month">Mois</string>
+    <string name="cons_year">Année</string>
+    <string name="cons_fuel">La même distance en carburant</string>
+    <string name="cons_saved">Économie avec l\'électricité</string>
+    <string name="cons_months">Mois par mois</string>
+    <string name="cons_at_their_prices">Chaque rapport aux prix de son jour : un nouveau prix vaut pour la suite.</string>
+    <string name="cons_set_prices">Pour le coût et la comparaison carburant, saisissez les prix de l\'électricité et du carburant dans Paramètres.</string>
+    <string name="cons_empty">Aucun trajet sur cette période.</string>
+</resources>

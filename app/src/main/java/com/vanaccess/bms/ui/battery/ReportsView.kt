@@ -52,6 +52,9 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     /** Discharge filter = stationary discharges and trips (a trip is a discharge while moving). */
     private val DISCHARGES = "discharges"
     private val DAILY = "daily"
+    /** Consumption over a period, against fuel (as on the computer). */
+    private val USE = "use"
+    private var useDays = 30
     private val adapter = Adapter()
     private val dayAdapter = DayAdapter()
 
@@ -114,7 +117,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         // "Discharge" for home/storage or stationary use — it lists both kinds of session.
         val outLabel = if (com.vanaccess.bms.data.AppPreferences(ctx).vehicle.mobile) R.string.rep_trips else R.string.rep_discharges
         listOf(null to R.string.rep_all, Session.TYPE_CHARGE to R.string.rep_charges, DISCHARGES to outLabel,
-            DAILY to R.string.rep_daily, LEVELS to R.string.levels_title)
+            DAILY to R.string.rep_daily, USE to R.string.cons_title, LEVELS to R.string.levels_title)
             .forEach { (type, label) ->
                 b.chipsReports.addView(Chip(ctx).apply {
                     text = ctx.getString(label)
@@ -145,10 +148,10 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         refreshBatteryChip()
         val store = ReportStore.get(ctx)
         val f = filter
-        val levels = f == LEVELS
-        b.scrollLevels.visibility = if (levels) View.VISIBLE else View.GONE
-        b.rvReports.visibility = if (levels) View.GONE else View.VISIBLE
-        if (levels) { b.tvReportsEmpty.visibility = View.GONE; loadLevels(); return }
+        val panel = f == LEVELS || f == USE
+        b.scrollLevels.visibility = if (panel) View.VISIBLE else View.GONE
+        b.rvReports.visibility = if (panel) View.GONE else View.VISIBLE
+        if (panel) { b.tvReportsEmpty.visibility = View.GONE; if (f == USE) loadUse() else loadLevels(); return }
         if (f == DAILY) {
             thread {
                 val days = com.vanaccess.bms.reports.DayReport.all(
@@ -779,6 +782,67 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
 
     // ── Levels ───────────────────────────────────────────────────────────────
 
+    // ── Consumption over a period ────────────────────────────────────────────
+
+    private fun loadUse() {
+        val box = b.boxLevels
+        val days = useDays
+        thread {
+            val prefs = com.vanaccess.bms.data.AppPreferences(ctx)
+            val mobile = prefs.vehicle.mobile
+            val store = ReportStore.get(ctx)
+            val bat = bat()
+            val now = System.currentTimeMillis()
+            val C = com.vanaccess.bms.reports.Consumption
+            val outs = C.within(store.listTypes(listOf(Session.TYPE_TRIP, Session.TYPE_DISCHARGE), 5000, bat), days, now)
+            val trips = if (mobile) outs.filter { it.type == Session.TYPE_TRIP } else outs
+            val charges = C.within(store.list(Session.TYPE_CHARGE, 5000, bat), days, now)
+            val sum = C.of(trips, charges, prefs::pricesAt)
+            val months = C.months(trips, prefs::pricesAt)
+            val p = prefs.pricesAt(now)
+            fragment.activity?.runOnUiThread {
+                if (fragment.view == null || filter != USE || days != useDays) return@runOnUiThread
+                box.removeAllViews()
+                box.addView(com.google.android.material.chip.ChipGroup(ctx).apply {
+                    isSingleSelection = true
+                    listOf(7 to R.string.cons_week, 30 to R.string.cons_month, 365 to R.string.cons_year, 0 to R.string.rep_all).forEach { (n, l) ->
+                        addView(Chip(ctx).apply {
+                            text = ctx.getString(l); isCheckable = true; isChecked = n == days
+                            setOnClickListener { useDays = n; loadUse() }
+                        })
+                    }
+                })
+                if (sum.trips == 0 && sum.charges == 0) { box.addView(text(ctx.getString(R.string.cons_empty), cGrey, 13f, false).apply { setPadding(0, (12 * dp).toInt(), 0, 0) }); return@runOnUiThread }
+                val cur = p.currency
+                val rows = mutableListOf<Pair<Int, String>>()
+                rows.sec(if (mobile) R.string.sec_ride else R.string.sec_energy)
+                rows += (if (mobile) R.string.rep_trips else R.string.rep_discharges) to "${sum.trips}"
+                if (sum.km > 0) rows += R.string.rep_distance to f("%.1f km", sum.km)
+                rows += R.string.rep_energy to line(f("%.0f Wh", sum.wh), f("%.2f kWh", sum.wh / 1000))
+                sum.whPerKm?.let { rows += R.string.rep_consumption to f("%.1f Wh/km", it) }
+                if (sum.regenWh >= 0.5) rows += R.string.regen_energy to line(f("%.0f Wh", sum.regenWh),
+                    com.vanaccess.bms.reports.RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) })
+                rows.sec(R.string.sec_charge)
+                if (sum.charges > 0) rows += R.string.rep_charges to line(
+                    ctx.resources.getQuantityString(R.plurals.day_charges, sum.charges, sum.charges),
+                    f("%.1f Ah", sum.chargedAh), f("%.0f Wh", sum.chargedWh))
+                rows.sec(R.string.sec_cost)
+                sum.elec?.let { rows += R.string.cost_row to f("%.2f %s", it, cur) }
+                sum.perKm?.let { rows += R.string.cost_per_km to f("%.3f %s", it, cur) }
+                sum.fuel?.let { rows += R.string.cons_fuel to line(f("%.2f %s", it, cur), sum.litres?.let { l -> f("%.1f L", l) }) }
+                sum.saved?.let { rows += R.string.cons_saved to f("%.2f %s", it, cur) }
+                addRows(box, dropEmpty(rows))
+                box.addView(text(ctx.getString(if (p.hasEnergy && p.hasFuel) R.string.cons_at_their_prices else R.string.cons_set_prices), cGrey, 12f, false)
+                    .apply { setPadding(0, (8 * dp).toInt(), 0, 0) })
+                if (months.size > 1) {
+                    box.addView(secTitle(ctx.getString(R.string.cons_months)))
+                    addRowsText(box, months.map { m -> m.key to line(f("%.1f km", m.km), f("%.0f Wh", m.wh),
+                        if (m.elec > 0) f("%.2f %s", m.elec, cur) else null, if (m.fuel > 0) "⛽ " + f("%.2f %s", m.fuel, cur) else null) })
+                }
+            }
+        }
+    }
+
     private fun loadLevels() {
         val box = b.boxLevels
         thread {
@@ -1004,7 +1068,10 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     private fun secTitle(t: String) = text(t, cBlue, 13f, true).apply { setPadding((4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt(), (4 * dp).toInt()) }
 
     /** Rows in boxes, one per section, a thin line between rows. */
-    private fun addRows(col: LinearLayout, rows: List<Pair<Int, String>>) {
+    private fun addRows(col: LinearLayout, rows: List<Pair<Int, String>>) =
+        addRowsText(col, rows.map { (k, v) -> ctx.getString(k) to v })
+
+    private fun addRowsText(col: LinearLayout, rows: List<Pair<String, String>>) {
         var box: LinearLayout? = null
         fun newBox() = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -1013,11 +1080,11 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             col.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         rows.forEach { (k, v) ->
-            if (v == SEC) { col.addView(secTitle(ctx.getString(k))); box = newBox(); return@forEach }
+            if (v == SEC) { col.addView(secTitle(k)); box = newBox(); return@forEach }
             val b = box ?: newBox().also { box = it }
             if (b.childCount > 0) b.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#14FFFFFF")) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, dp.toInt())))
-            b.addView(row(ctx.getString(k), v))
+            b.addView(row(k, v))
         }
     }
 

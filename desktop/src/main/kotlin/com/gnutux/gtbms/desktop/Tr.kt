@@ -97,13 +97,7 @@ object Tr {
         "bleNotSeenPhone" to listOf("البطارية لا تُرى: إن كان الهاتف متصلاً بها فاطلب منه تركها (صفحة الهاتف)، أو قرّب الحاسوب", "The battery is not seen: if the phone holds it, ask it to step aside (Phone page), or come closer", "Batterie invisible : si le téléphone la tient, demandez-lui de la laisser (page Téléphone)"),
         "bleLost" to listOf("انقطع الاتصال بالبطارية — إعادة الاتصال…", "Lost the battery — reconnecting…", "Batterie perdue — reconnexion…"),
         "bleNoAnswer" to listOf("البطارية متصلة لكنها لا تجيب بأي بروتوكول معروف", "Connected, but the battery answers no known protocol", "Connectée, mais la batterie ne répond à aucun protocole connu"),
-        "consTitle" to listOf("الاستهلاك", "Consumption", "Consommation"),
-        "consDays" to listOf("%d يوماً", "%d days", "%d jours"),
-        "consFuel" to listOf("المسافة نفسها بالوقود", "The same distance with fuel", "La même distance en carburant"),
-        "consSaved" to listOf("الفرق لصالح الكهرباء", "Saved with electricity", "Économie avec l\u2019électricité"),
         "consSetPrices" to listOf("لحساب التكلفة والمقارنة بالوقود: أدخل الأسعار في الإعدادات › التفضيلات، أو زامن مع الهاتف.", "For cost and the fuel comparison: enter the prices in Settings › Preferences, or sync with the phone.", "Pour le coût et la comparaison carburant : saisissez les prix dans Paramètres › Préférences, ou synchronisez."),
-        "consAtTheirPrices" to listOf("كل تقرير بأسعار يومه: تغيير السعر يسري على ما بعده فقط.", "Each report at the prices of its day: a new price applies from now on.", "Chaque rapport aux prix de son jour : un nouveau prix vaut pour la suite."),
-        "consMonths" to listOf("شهراً بشهر", "Month by month", "Mois par mois"),
         "chartSoc" to listOf("نسبة الشحن", "Charge", "Charge"),
         "chartCurrent" to listOf("التيار", "Current", "Courant"),
         "readAt" to listOf("آخر قراءة: %s", "Last reading: %s", "Dernière lecture : %s"),
@@ -162,6 +156,19 @@ object Tr {
         "updKeep" to listOf("التقارير والإعدادات في مجلدك الشخصي، لا يمسّها التحديث.", "Reports and settings are in your home folder; updating does not touch them.", "Rapports et réglages sont dans votre dossier personnel ; la mise à jour n\u2019y touche pas."),
         "readonly" to listOf("قراءة فقط: لا يُرسل إلى البطارية إلا أوامر القراءة", "Read-only: only read commands are sent to the battery", "Lecture seule : seules des commandes de lecture sont envoyées"),
     )
+
+    /**
+     * The day's name in the interface language. Our own table: the bundled Java keeps only the
+     * English locale data (no jdk.localedata), so SimpleDateFormat("EEEE") was always English.
+     */
+    fun weekday(ms: Long): String {
+        val d = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).dayOfWeek.value - 1   // Monday = 0
+        return when (lang) {
+            "ar" -> listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+            "fr" -> listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+            else -> listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+        }[d]
+    }
 
     operator fun get(key: String): String = t[key]?.get(when (lang) { "ar" -> 0; "fr" -> 2; else -> 1 }) ?: key
 }
