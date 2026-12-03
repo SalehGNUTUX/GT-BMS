@@ -67,6 +67,23 @@ class AdvisorTest {
         assertTrue("charger_voltage" in codes(Advisor.afterCharge(prot, lim, null, 82.8)))
     }
 
+    @Test fun balanceReminderWeighsTheCellDifference() {
+        val l = BmsLimits(cellOvMv = 3650, balanceStartMv = 3300)
+        val even = charge("""{"stop_delta_mv":12,"stop_max_cell":3.36}""")
+        val uneven = charge("""{"stop_delta_mv":35,"stop_max_cell":3.40}""")
+        val low = charge("""{"stop_delta_mv":5,"stop_max_cell":3.25}""")   // below balancing: proves nothing
+        assertEquals(12, Advisor.topDeltaMv(listOf(low, even), l))
+        assertEquals(null, Advisor.balanceDue(9, 12, l))
+        assertEquals("balance_monthly", Advisor.balanceDue(30, 12, l)!!.code)
+        assertEquals(Advisor.Level.INFO, Advisor.balanceDue(30, 12, l)!!.level)
+        assertEquals("balance_uneven", Advisor.balanceDue(7, 35, l)!!.code)
+        assertEquals("balance_needed", Advisor.balanceDue(7, null, l)!!.code)
+        assertEquals(null, Advisor.balanceDue(6, 35, l))
+        assertFalse("balance_needed" in codes(Advisor.afterCharge(uneven, l, 3, null)))
+        assertTrue("balance_uneven" in codes(Advisor.afterCharge(uneven, l, 8, null)))
+        assertTrue(codes(Advisor.afterCharge(even, l, 8, null)).none { it.startsWith("balance") })
+    }
+
     @Test fun measuredHealthOnlyFromFullCycle() {
         val full = charge("""{"start_min_cell":3.04,"reached_full":true,"ah":29.1}""")
         val partial = charge("""{"start_min_cell":3.30,"reached_full":true,"ah":12.0}""")

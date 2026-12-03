@@ -97,16 +97,44 @@ object Advisor {
         return out.sortedBy { it.level.ordinal }
     }
 
+    /** Cells this close at the top of a charge are even: balancing is not due. */
+    const val EVEN_TOP_MV = 20
+    /** Even cells: a full charge still once a month, so the BMS can reset its % at full. */
+    const val EVEN_FULL_DAYS = 30
+
+    /**
+     * The cell difference at the end of the newest charge (newest first) whose highest cell
+     * reached the balancing voltage: below that, every chemistry looks even, so it proves nothing.
+     */
+    fun topDeltaMv(chargesNewestFirst: List<Session>, lim: BmsLimits): Int? = chargesNewestFirst.firstOrNull {
+        !it.data.isNull("stop_delta_mv") && it.data.has("stop_delta_mv") && it.d("stop_max_cell") >= lim.balanceStartV
+    }?.i("stop_delta_mv")
+
+    /**
+     * Full-charge reminder from the days since the last full charge AND the cell difference
+     * measured at the top of the last charge: even cells (< [EVEN_TOP_MV]) wait a month,
+     * otherwise (uneven, or never measured high enough) a week.
+     */
+    fun balanceDue(daysSinceFull: Int?, topDeltaMv: Int?, lim: BmsLimits): Rec? {
+        if (daysSinceFull == null) return null
+        val even = topDeltaMv != null && topDeltaMv < EVEN_TOP_MV
+        return when {
+            even && daysSinceFull >= EVEN_FULL_DAYS -> Rec(Level.INFO, "balance_monthly", listOf(daysSinceFull, topDeltaMv!!))
+            even -> null
+            daysSinceFull < 7 -> null
+            topDeltaMv != null -> Rec(Level.WARNING, "balance_uneven", listOf(daysSinceFull, topDeltaMv, lim.balanceStartV))
+            else -> Rec(Level.WARNING, "balance_needed", listOf(daysSinceFull, lim.balanceStartV))
+        }
+    }
+
     /** Advice after a finished charge. [daysSinceFull] = days since the last charge that reached 100 %. */
-    fun afterCharge(s: Session, lim: BmsLimits, daysSinceFull: Int?, chargerAdviceV: Double?): List<Rec> {
+    fun afterCharge(s: Session, lim: BmsLimits, daysSinceFull: Int?, chargerAdviceV: Double?, topDeltaMv: Int? = null): List<Rec> {
         val out = mutableListOf<Rec>()
         val hours = (s.endMs - s.startMs) / 3_600_000.0
         out += Rec(Level.INFO, "charge_summary", listOf(s.i("soc_start"), s.i("soc_end"), hours, s.avgA, s.d("ah")))
         if (s.b("ended_by_protection") && chargerAdviceV != null) out += Rec(Level.INFO, "charger_voltage", listOf(chargerAdviceV))
         val full = s.b("reached_full") || s.b("ended_by_protection")
-        if (!full && daysSinceFull != null && daysSinceFull >= 7) {
-            out += Rec(Level.WARNING, "balance_needed", listOf(daysSinceFull, lim.balanceStartV))
-        }
+        if (!full) balanceDue(daysSinceFull, topDeltaMv ?: topDeltaMv(listOf(s), lim), lim)?.let { out += it }
         if (s.i("max_delta_mv") >= 50) out += Rec(Level.WARNING, "charge_delta", listOf(s.i("max_delta_mv")))
         val ot = lim.chargeOtC ?: DEF_CHARGE_OT
         if (!s.data.isNull("max_temp") && s.d("max_temp") >= ot - 15) out += Rec(Level.WARNING, "charge_hot", listOf(s.d("max_temp"), ot))

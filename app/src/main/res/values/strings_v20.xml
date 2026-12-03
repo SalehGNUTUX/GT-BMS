@@ -11,4 +11,6 @@
     <string name="cons_at_their_prices">Each report at the prices of its day: a new price applies from then on.</string>
     <string name="cons_set_prices">For the cost and the fuel comparison, enter the electricity and fuel prices in Settings.</string>
     <string name="cons_empty">No trips in this period.</string>
+    <string name="adv_balance_monthly">Normal: the cells were even (%2$d mV at the top of the last charge), so no balancing is needed now. But there has been no full charge for %1$d days: charge once until the charger stops by itself, so the BMS can reset its percentage at full.</string>
+    <string name="adv_balance_uneven">Needs a check: the cells differed by %2$d mV at the top of the last charge, and there has been no full charge for %1$d days. Balancing only works above %3$.2f V per cell: charge once this week until the charger stops by itself.</string>
 </resources>

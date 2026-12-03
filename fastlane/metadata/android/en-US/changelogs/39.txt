@@ -1,0 +1,1 @@
+2.0: the full-charge reminder now weighs the cell difference at the top of the last charge, not only the days: even cells (under 20 mV) wait a month, uneven ones a week, and it says to charge until the charger stops by itself. Report rows: label and value side by side when both fit whole, otherwise the value under the label; no word cut in the middle.

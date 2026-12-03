@@ -1040,22 +1040,12 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
      * Label and value on one line; a long value goes under its label, full width: its parts
      * never break (core Bidi), so squeezed beside the label it ran out of its column.
      */
-    private fun row(k: String, v: String) = LinearLayout(ctx).apply {
-        setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
+    /** Side by side when label and value both fit whole, else the value under the label (measured). */
+    private fun row(k: String, v: String) = LabelValueRow(ctx,
+        text(k, cGrey, 13f, false),
         // Each part whole, the parts in the interface's order (core Bidi)
-        val value = text(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 13.5f, true)
-        val parts = v.split(Regex("\\s+[•·]\\s+"))
-        if (parts.any { it.length > 18 } || v.length + k.length > 44) {
-            orientation = LinearLayout.VERTICAL
-            addView(text(k, cGrey, 13f, false))
-            addView(value.apply { setPadding(0, (2 * dp).toInt(), 0, 0) })
-        } else {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(text(k, cGrey, 13f, false), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(value.apply { gravity = Gravity.END }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-    }
+        text(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 13.5f, true),
+    ).apply { setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt()) }
 
     /** A section heading in a list of rows: its value is this mark. */
     private val SEC = "\u0000"

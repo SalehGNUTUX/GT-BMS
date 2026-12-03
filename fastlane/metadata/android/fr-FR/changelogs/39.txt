@@ -1,0 +1,1 @@
+2.0 : le rappel de charge complète tient compte de l'écart entre cellules en haut de la dernière charge, pas seulement des jours : cellules proches (moins de 20 mV) un mois, écartées une semaine, et il conseille de charger jusqu'à l'arrêt du chargeur. Lignes des rapports : libellé et valeur côte à côte s'ils tiennent entiers, sinon la valeur dessous ; aucun mot coupé.

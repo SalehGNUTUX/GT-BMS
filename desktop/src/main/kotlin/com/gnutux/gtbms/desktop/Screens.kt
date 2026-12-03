@@ -324,9 +324,10 @@ internal fun advice(s: Session, monitor: Monitor): List<Advisor.Rec> {
         val same = monitor.reports().list(5000).filter { it.battery == s.battery || it.battery.isBlank() }
         when (s.type) {
             Session.TYPE_CHARGE -> {
-                val lastFull = same.firstOrNull { it.type == Session.TYPE_CHARGE && it.id != s.id && it.startMs < s.startMs && (it.b("reached_full") || it.b("ended_by_protection")) }
+                val before = same.filter { it.type == Session.TYPE_CHARGE && (it.id == s.id || it.startMs < s.startMs) }
+                val lastFull = before.firstOrNull { it.id != s.id && (it.b("reached_full") || it.b("ended_by_protection")) }
                 Advisor.afterCharge(s, lim, lastFull?.let { ((s.endMs - it.endMs) / 86_400_000L).toInt() },
-                    lim.cellOvMv?.let { ChargeAdvice.from(lim.cells ?: 0, it)?.chargerPackV })
+                    lim.cellOvMv?.let { ChargeAdvice.from(lim.cells ?: 0, it)?.chargerPackV }, Advisor.topDeltaMv(before, lim))
             }
             Session.TYPE_DISCHARGE -> Advisor.afterDischarge(s, lim)
             else -> same.filter { it.type == Session.TYPE_TRIP }.let { trips ->

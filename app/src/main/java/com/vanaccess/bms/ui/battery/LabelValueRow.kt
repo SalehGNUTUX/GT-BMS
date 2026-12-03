@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.vanaccess.bms.ui.battery
+
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+
+/**
+ * A label and its value. Side by side when both fit whole on one line (label at the start,
+ * value at the end); otherwise the label on its own line and the value under it. Decided by
+ * measuring, so no word is ever cut in the middle and every row follows the same rule.
+ */
+class LabelValueRow(ctx: Context, private val label: View, private val value: View) : ViewGroup(ctx) {
+    private val gap = (12 * ctx.resources.displayMetrics.density).toInt()
+    private var stacked = false
+
+    init { addView(label); addView(value) }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val w = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+        val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        label.measure(free, free); value.measure(free, free)
+        stacked = label.measuredWidth + gap + value.measuredWidth > w
+        val h = if (stacked) {
+            val at = MeasureSpec.makeMeasureSpec(w, MeasureSpec.AT_MOST)
+            label.measure(at, free); value.measure(at, free)
+            label.measuredHeight + value.measuredHeight
+        } else maxOf(label.measuredHeight, value.measuredHeight)
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), h + paddingTop + paddingBottom)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val left = paddingLeft; val right = r - l - paddingRight
+        fun place(v: View, top: Int, atStart: Boolean) {
+            val x = if (atStart == !rtl) left else right - v.measuredWidth
+            v.layout(x, top, x + v.measuredWidth, top + v.measuredHeight)
+        }
+        if (stacked) {
+            place(label, paddingTop, true)
+            place(value, paddingTop + label.measuredHeight, true)
+        } else {
+            val h = b - t - paddingTop - paddingBottom
+            place(label, paddingTop + (h - label.measuredHeight) / 2, true)
+            place(value, paddingTop + (h - value.measuredHeight) / 2, false)
+        }
+    }
+}

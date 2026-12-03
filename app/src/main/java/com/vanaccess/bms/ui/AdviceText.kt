@@ -60,11 +60,10 @@ object AdviceText {
         val lim = limits(ctx)
         val store = ReportStore.get(ctx)
         return if (s.type == Session.TYPE_CHARGE) {
-            val lastFull = store.list(Session.TYPE_CHARGE, 100).firstOrNull {
-                it.id != s.id && it.startMs < s.startMs && (it.b("reached_full") || it.b("ended_by_protection"))
-            }
+            val before = store.list(Session.TYPE_CHARGE, 100).filter { it.id == s.id || it.startMs < s.startMs }
+            val lastFull = before.firstOrNull { it.id != s.id && (it.b("reached_full") || it.b("ended_by_protection")) }
             val days = lastFull?.let { ((s.endMs - it.endMs) / 86_400_000L).toInt() }
-            Advisor.afterCharge(s, lim, days, chargerAdviceV(ctx))
+            Advisor.afterCharge(s, lim, days, chargerAdviceV(ctx), Advisor.topDeltaMv(before, lim))
         } else if (s.type == Session.TYPE_DISCHARGE) {
             Advisor.afterDischarge(s, lim)
         } else {
@@ -167,8 +166,8 @@ object AdviceText {
     }
 
     /**
-     * Balance reminder: no full charge for 7 days → one notification, repeated at most every
-     * 3 days. Cells only balance near full, so an occasional 100 % charge keeps them even.
+     * Balance reminder: no full charge for 7 days (30 when the cells were even at the top of the
+     * last charge) → one notification, repeated at most every 3 days. Cells only balance near full.
      */
     fun maybeBalanceReminder(ctx: Context) {
         val prefs = AppPreferences(ctx)
@@ -180,11 +179,11 @@ object AdviceText {
             val lastFull = charges.firstOrNull { it.b("reached_full") || it.b("ended_by_protection") }
             val since = lastFull?.endMs ?: charges.last().startMs
             val days = ((now - since) / 86_400_000L).toInt()
-            if (days < 7) return@Thread
-            prefs.lastBalanceReminderMs = now
             val lim = limits(ctx)
-            notify(ctx, 4, ctx.getString(R.string.balance_reminder_title),
-                listOf(Advisor.Rec(Advisor.Level.WARNING, "balance_needed", listOf(days, lim.balanceStartV))))
+            // Days alone are not enough: even cells at the top of the last charge wait a month
+            val rec = Advisor.balanceDue(days, Advisor.topDeltaMv(charges, lim), lim) ?: return@Thread
+            prefs.lastBalanceReminderMs = now
+            notify(ctx, 4, ctx.getString(R.string.balance_reminder_title), listOf(rec))
         }.start()
     }
 
