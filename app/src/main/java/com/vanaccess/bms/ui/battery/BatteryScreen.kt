@@ -144,27 +144,44 @@ class BatteryScreen(
 
     // ── Saved batteries: switch from the header ──────────────────────────────
 
-    /** With two or more saved batteries, tapping the name lists them; picking one connects to it. */
+    /** The address the header and reports were last drawn for: an automatic switch changes it. */
+    private var shownAddress: String? = null
+
+    /**
+     * With two or more saved batteries, tapping the name lists them, the ones heard nearby
+     * marked with their signal; picking one connects to it. Called again on every connection
+     * change, so a switch made by the app itself shows at once.
+     */
     private fun setupBatterySwitcher() {
         val saved = prefs.savedBatteries
-        if (saved.size < 2) { b.tvDeviceName.setCompoundDrawables(null, null, null, null); return }
-        b.tvDeviceName.text = (prefs.selectedDeviceName ?: ctx.getString(R.string.lbl_battery)) + "  ⇅"
+        val name = prefs.selectedDeviceName ?: ctx.getString(R.string.lbl_battery)
+        if (shownAddress != null && shownAddress != prefs.selectedDeviceAddress) reports.reload()
+        shownAddress = prefs.selectedDeviceAddress
+        if (saved.size < 2) { b.tvDeviceName.text = name; b.tvDeviceName.setOnClickListener(null); return }
+        b.tvDeviceName.text = "$name  ⇅"
+        // Hear who is around now, so the list can mark them by the time it is opened
+        (fragment.activity as? MainActivity)?.getBleService()?.listenBriefly()
         b.tvDeviceName.setOnClickListener {
-            val current = saved.indexOfFirst { it.address == prefs.selectedDeviceAddress }
+            val svc = (fragment.activity as? MainActivity)?.getBleService()
+            val now = android.os.SystemClock.uptimeMillis()
+            val list = prefs.savedBatteries
+            val current = list.indexOfFirst { it.address == prefs.selectedDeviceAddress }
             com.vanaccess.bms.ui.AppDialog.show(ctx, ctx.getString(R.string.switch_battery),
-                items = saved.map { sb ->
-                    com.vanaccess.bms.text.Bidi.join(sb.name, com.vanaccess.bms.ble.drivers.BmsDrivers.byId(sb.protocol)?.displayName ?: sb.protocol)
+                items = list.map { sb ->
+                    val heard = svc?.nearby?.get(sb.address)?.takeIf { now - it.first < 60_000L }
+                    com.vanaccess.bms.text.Bidi.joinAll(listOf(sb.name,
+                        com.vanaccess.bms.ble.drivers.BmsDrivers.byId(sb.protocol)?.displayName ?: sb.protocol.ifBlank { null },
+                        heard?.let { ctx.getString(R.string.battery_nearby, it.second) }))
                 },
                 checked = current,
                 onItem = { i ->
-                    val sb = saved[i]
+                    val sb = list[i]
                     if (sb.address == prefs.selectedDeviceAddress) return@show
-                    prefs.selectedDeviceAddress = sb.address
-                    prefs.selectedDeviceName = sb.name
-                    prefs.batteryType = sb.protocol
-                    prefs.batteryTypeAddress = sb.address
-                    (fragment.activity as? MainActivity)?.getBleService()?.connectToDevice(sb.address)
+                    if (svc != null) svc.switchTo(sb) else {
+                        prefs.selectedDeviceAddress = sb.address; prefs.selectedDeviceName = sb.name
+                    }
                     b.tvDeviceName.text = sb.name + "  ⇅"
+                    shownAddress = sb.address
                     reports.reload()
                 },
                 buttons = listOf(com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREY)))
@@ -307,7 +324,7 @@ class BatteryScreen(
 
     private fun observe() {
         val owner = fragment.viewLifecycleOwner
-        BleService.connectionState.observe(owner) { updateHeader() }
+        BleService.connectionState.observe(owner) { updateHeader(); setupBatterySwitcher() }
         BleService.cellStats.observe(owner) { renderCellTrend(it) }
         // Central Live button in the bottom bar
         // Central button (Live) vs. Battery button (last sub-tab)
@@ -1056,17 +1073,11 @@ class BatteryScreen(
 
     /** Label on the start side, value on the end side (works in RTL and LTR). */
     private fun row(parent: LinearLayout, k: String, v: String, selectable: Boolean = false) {
-        val r = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
-        }
-        r.addView(label(k, cGrey, 13f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        r.addView(label(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 14f, bold = true).apply {
-            // each part whole, the parts in the interface's order (core Bidi)
-            gravity = Gravity.END
-            setTextIsSelectable(selectable)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f))
-        parent.addView(r)
+        // Side by side only when both fit whole, else the value under the label (measured)
+        parent.addView(LabelValueRow(ctx, label(k, cGrey, 13f),
+            label(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 14f, bold = true).apply {
+                // each part whole, the parts in the interface's order (core Bidi)
+                setTextIsSelectable(selectable)
+            }).apply { setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt()) })
     }
 }

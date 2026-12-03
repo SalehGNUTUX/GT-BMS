@@ -231,7 +231,7 @@ class BleService : LifecycleService() {
             android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         handler.post(object : Runnable {
-            override fun run() { recorder.onTick(); checkStandbyAway(); checkLink(); keepAlive.tick(); com.vanaccess.bms.ui.AdviceText.maybeDaily(this@BleService, recorder.tripActive); handler.postDelayed(this, 10_000L) }
+            override fun run() { recorder.onTick(); checkStandbyAway(); checkLink(); autoSwitchTick(); keepAlive.tick(); com.vanaccess.bms.ui.AdviceText.maybeDaily(this@BleService, recorder.tripActive); handler.postDelayed(this, 10_000L) }
         })
         // Periodic background update check while the service runs (UpdateChecker throttles to 12 h)
         handler.post(object : Runnable {
@@ -812,6 +812,100 @@ class BleService : LifecycleService() {
     }
 
     /** Asked for: always a direct attempt. */
+    // ── Several batteries: find the one that is here ─────────────────────────
+
+    /** Saved batteries heard lately: address → (uptime ms, signal dBm). For the switcher too. */
+    val nearby = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
+    private var autoScan: ScanCallback? = null
+    private var lostSince = 0L
+    private var autoScanAt = 0L
+
+    /** Batteries this phone has really been connected to (a protocol): not the ones shared from another phone. */
+    private fun ownBatteries() = prefs.savedBatteries.filter { it.protocol.isNotBlank() }
+
+    /**
+     * Every 10 s. While the battery in use cannot be reached, listen for all saved batteries
+     * (filtered by address, so it also works with the screen off). The battery in use is never
+     * left while it is heard; once it has been silent, the strongest saved battery heard (the
+     * nearest: the bike you are on) is taken.
+     */
+    private fun autoSwitchTick() {
+        val now = android.os.SystemClock.uptimeMillis()
+        val own = ownBatteries()
+        val linked = connectionState.value == ConnectionState.CONNECTED && driverLocked
+        if (!prefs.autoSwitchBatteries || own.size < 2 || userDisconnected || isScanning || linked) {
+            lostSince = 0L
+            if (now - briefAt > 8_000L) stopAutoScan()          // (not a switcher's brief listen)
+            return
+        }
+        if (lostSince == 0L) { lostSince = now; return }
+        if (now - lostSince < 15_000L) return              // the usual reconnect gets its chance first
+        if (autoScan == null) startAutoScan(own.map { it.address })
+        if (now - autoScanAt < 6_000L) return               // hear everyone around for a few seconds
+        val current = prefs.selectedDeviceAddress
+        val fresh = nearby.filter { now - it.value.first < 20_000L }
+        if (current != null && current in fresh) {
+            // Ours is here: try it directly rather than wait for Android
+            if (passiveLink) { log("battery heard nearby, connecting"); attempts = 0; openLink(current) }
+            return
+        }
+        val best = fresh.maxByOrNull { it.value.second } ?: return
+        val sb = own.firstOrNull { it.address == best.key } ?: return
+        switchTo(sb, auto = true)
+    }
+
+    /** Use another saved battery: its own settings and record follow it. */
+    fun switchTo(sb: AppPreferences.SavedBattery, auto: Boolean = false) {
+        handler.post {
+            log((if (auto) "auto: " else "") + "switching to ${sb.name} (${sb.address})" +
+                (nearby[sb.address]?.let { ", signal ${it.second} dBm" } ?: ""))
+            stopAutoScan(); lostSince = 0L
+            prefs.selectedDeviceAddress = sb.address
+            prefs.selectedDeviceName = sb.name
+            prefs.batteryType = if (prefs.bmsProtocol == BmsDrivers.AUTO) sb.protocol else prefs.bmsProtocol
+            prefs.batteryTypeAddress = sb.address
+            connectToDevice(sb.address)
+            if (auto) updateNotification(getString(R.string.auto_switched, sb.name), sb.address)
+        }
+    }
+
+    private fun startAutoScan(addresses: List<String>) {
+        val scanner = BluetoothAdapter.getDefaultAdapter()?.bluetoothLeScanner ?: return
+        val cb = object : ScanCallback() {
+            override fun onScanResult(type: Int, r: ScanResult?) {
+                r ?: return
+                nearby[r.device.address] = android.os.SystemClock.uptimeMillis() to r.rssi
+            }
+        }
+        val filters = addresses.map { android.bluetooth.le.ScanFilter.Builder().setDeviceAddress(it).build() }
+        val settings = android.bluetooth.le.ScanSettings.Builder()
+            .setScanMode(android.bluetooth.le.ScanSettings.SCAN_MODE_BALANCED).build()
+        runCatching { scanner.startScan(filters, settings, cb) }.onSuccess {
+            autoScan = cb; autoScanAt = android.os.SystemClock.uptimeMillis()
+            log("listening for ${addresses.size} saved batteries")
+        }
+    }
+
+    private var briefAt = 0L
+
+    /** A few seconds of listening for the switcher's "nearby" marks (at most once a minute). */
+    fun listenBriefly() {
+        handler.post {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (autoScan != null || isScanning || now - briefAt < 60_000L) return@post
+            val own = ownBatteries().takeIf { it.size >= 2 } ?: return@post
+            briefAt = now
+            startAutoScan(own.map { it.address })
+            // (the automatic switch restarts it on its next tick if it still needs it)
+            handler.postDelayed({ if (lostSince == 0L) stopAutoScan() }, 8_000L)
+        }
+    }
+
+    private fun stopAutoScan() {
+        autoScan?.let { cb -> runCatching { BluetoothAdapter.getDefaultAdapter()?.bluetoothLeScanner?.stopScan(cb) } }
+        autoScan = null
+    }
+
     fun connectToDevice(address: String) {
         attempts = 0
         openLink(address)
@@ -1888,6 +1982,7 @@ class BleService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        stopAutoScan()
         closeSyncNow()
         unwatchYield()
         log("service destroyed")

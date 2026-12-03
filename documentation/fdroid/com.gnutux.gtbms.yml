@@ -16,6 +16,16 @@ RepoType: git
 Repo: https://github.com/SalehGNUTUX/GT-BMS.git
 
 Builds:
+  - versionName: '2.1'
+    versionCode: 40
+    commit: v2.1
+    subdir: app
+    gradle:
+      - yes
+    # The in-app GitHub updater is disabled for F-Droid builds (F-Droid signs with its own key)
+    gradleprops:
+      - fdroid
+
   - versionName: '2.0'
     versionCode: 39
     commit: v2.0
@@ -38,5 +48,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '2.0'
-CurrentVersionCode: 39
+CurrentVersion: '2.1'
+CurrentVersionCode: 40

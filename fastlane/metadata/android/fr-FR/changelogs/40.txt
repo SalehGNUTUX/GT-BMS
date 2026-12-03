@@ -1,0 +1,1 @@
+2.1 : plusieurs batteries : quand la batterie utilisée disparaît, l'application écoute toutes les batteries enregistrées et se connecte à la plus forte (le vélo que vous utilisez), sans quitter une batterie encore entendue. Touchez le nom de la batterie pour changer à la main ; les proches sont signalées. Les lignes ne coupent plus une valeur.

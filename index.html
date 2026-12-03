@@ -216,7 +216,7 @@ section,#top{scroll-margin-top:6.5rem}
       <a href="#features"><span data-lang="ar">المزايا</span><span data-lang="en">Features</span></a>
       <a href="#gallery"><span data-lang="ar">الصور</span><span data-lang="en">Screenshots</span></a>
       <a href="#bms"><span data-lang="ar">الأنظمة المدعومة</span><span data-lang="en">Supported BMS</span></a>
-      <a href="#release"><span data-lang="ar">الإصدار 2.0</span><span data-lang="en">Release 2.0</span></a>
+      <a href="#release"><span data-lang="ar">الإصدار 2.1</span><span data-lang="en">Release 2.1</span></a>
       <a href="#desktop"><span data-lang="ar">للحاسوب</span><span data-lang="en">Desktop</span></a>
       <a href="#install"><span data-lang="ar">التثبيت</span><span data-lang="en">Install</span></a>
     </nav>
@@ -227,19 +227,19 @@ section,#top{scroll-margin-top:6.5rem}
 <main class="wrap" id="top">
   <div class="hero">
     <div>
-      <span class="tag">● <span data-lang="ar">الإصدار 2.0</span><span data-lang="en">Release 2.0</span></span>
+      <span class="tag">● <span data-lang="ar">الإصدار 2.1</span><span data-lang="en">Release 2.1</span></span>
       <h1 data-lang="ar">بطاريتك الذكية،<br><b>واضحة على هاتفك</b></h1>
       <h1 data-lang="en">Your smart battery,<br><b>clear on your phone</b></h1>
       <p class="lead" data-lang="ar">GT-BMS تطبيق أندرويد حرّ يتصل بنظام إدارة بطارية الليثيوم (BMS) عبر البلوتوث، فيتعرّف على بروتوكوله تلقائياً ويعرض نسبة الشحن وجهد كل خلية والحرارة والتنبيهات، ويوقظك بمنبّه عند اكتمال الشحن أو انخفاض البطارية.</p>
       <p class="lead" data-lang="en">GT-BMS is a free Android app that talks to your lithium battery's management system over Bluetooth, detects its protocol automatically and shows state of charge, every cell, temperatures and alerts — and rings an alarm when charging completes or the battery runs low.</p>
       <div class="cta">
-        <a class="btn primary android" id="dl" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.0/GT-BMS-v2.0-release.apk">
+        <a class="btn primary android" id="dl" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.1/GT-BMS-v2.1-release.apk">
           <i class="fa-brands fa-android" aria-hidden="true"></i><span data-lang="ar">تنزيل لأندرويد</span><span data-lang="en">Download for Android</span></a>
         <a class="btn linux" href="#desktop"><i class="fa-brands fa-linux" aria-hidden="true"></i><span data-lang="ar">للحاسوب · لينكس</span><span data-lang="en">For the computer · Linux</span></a>
         <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">المستودع</span><span data-lang="en">Repository</span></a>
         <a class="btn" href="https://github.com/SalehGNUTUX/GT-BMS/releases"><i class="fa-solid fa-tag" aria-hidden="true"></i><span data-lang="ar">الإصدارات</span><span data-lang="en">Releases</span></a>
       </div>
-      <p class="meta"><span id="dl-meta" class="mono">GT-BMS-v2.0-release.apk</span> ·
+      <p class="meta"><span id="dl-meta" class="mono">GT-BMS-v2.1-release.apk</span> ·
         <span data-lang="ar">أندرويد 8 فأحدث · رخصة GPL v3</span><span data-lang="en">Android 8+ · GPL v3</span></p>
     </div>
     <div class="hero-icon"><img src="site-assets/gt-bms-icon.png" alt="GT-BMS"></div>
@@ -349,10 +349,11 @@ section,#top{scroll-margin-top:6.5rem}
   </section>
 
   <section id="release">
-    <h2 data-lang="ar">الإصدار 2.0</h2><h2 data-lang="en">Release 2.0</h2>
+    <h2 data-lang="ar">الإصدار 2.1</h2><h2 data-lang="en">Release 2.1</h2>
     <p class="sub"><span data-lang="ar">3 ديسمبر 2026 · يصل تلقائياً عبر التحديث من داخل التطبيق</span><span data-lang="en">3 December 2026 · delivered by the in-app updater</span></p>
     <div class="release">
       <ul data-lang="ar">
+        <li><b>أكثر من بطارية، والاتصال بالقريبة تلقائياً</b>: إذا غابت البطارية الحالية يتصل التطبيق بأقرب بطارية محفوظة (الأقوى إشارة: الدراجة التي تركبها)، ولا يترك بطارية ما دامت تُسمع. اضغط اسم البطارية للتبديل يدوياً، والقريبة معلَّمة. وقيمة طويلة مثل «أدنى خلية» لا تنكسر بعد الآن. <span class="mono">(2.1)</span></li>
         <li><b>تذكير الشحنة الكاملة يقرأ فرق الخلايا</b> في نهاية آخر شحنة لا الأيام وحدها: خلايا متقاربة (أقل من 20 ملي فولت) «طبيعي» وتنتظر شهراً، وفرق أكبر «يحتاج فحصاً» بعد أسبوع. وصفوف التقارير لا تقسم كلمة. <span class="mono">(2.0)</span></li>
         <li><b>تقارير الاستهلاك</b> (التقارير › الاستهلاك) كما في نسخة الحاسوب: لأسبوع أو شهر أو سنة أو الكل، المسافة والطاقة والاستهلاك لكل كم والشحن والتكلفة، وكلفة المسافة نفسها بالوقود والفرق لصالح الكهرباء، ثم شهراً بشهر. كل رحلة بأسعار يومها. <span class="mono">(1.9.9)</span></li>
         <li><b>مدة الشحن إلى الخطوة التالية</b>: حد الشحن الذي حدّدته أولاً، ثم 80٪ ثم 90٪، ثم نهاية الشحن وحدها. و<b>تقارير أوضح</b>: أقسام بعناوين في مربعات، والملاحظات بلون خطورتها، ولا قيمة مقطوعة بعد الآن. <span class="mono">(1.9.8)</span></li>
@@ -375,6 +376,7 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>إصلاح انهيار</b> التطبيق بعد الخروج بزر الرجوع، وكان يوقف المراقبة معه.</li>
       </ul>
       <ul data-lang="en">
+        <li><b>Several batteries, the nearby one connected by itself</b>: when the battery in use is gone, the app connects to the nearest saved battery (strongest signal: the bike you are on) and never leaves one that is still heard. Tap the battery name to switch by hand; nearby ones are marked. Long values such as the lowest cell are no longer cut. <span class="mono">(2.1)</span></li>
         <li><b>The full-charge reminder weighs the cell difference</b> at the top of the last charge, not only the days: even cells (under 20 mV) are “normal” and wait a month, a larger difference “needs a check” after a week. Report rows no longer cut a word. <span class="mono">(2.0)</span></li>
         <li><b>Consumption reports</b> (Reports › Consumption), as on the computer: week, month, year or all; distance, energy, Wh/km, charges, cost, the same distance with fuel and what electricity saved, then month by month. Each trip at the prices of its day. <span class="mono">(1.9.9)</span></li>
         <li><b>Charge time to the next step</b>: your charge limit first, then 80 % and 90 %, then only the end. And <b>clearer reports</b>: titled sections in boxes, notes coloured by how serious they are, and no value cut off any more. <span class="mono">(1.9.8)</span></li>
@@ -401,20 +403,20 @@ section,#top{scroll-margin-top:6.5rem}
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic android"><i class="fa-brands fa-android" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">أندرويد</b><b data-lang="en">Android</b><small data-lang="ar">أندرويد 8 فأحدث · ملف APK</small><small data-lang="en">Android 8+ · APK file</small></span></div>
-          <a class="btn android" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.0/GT-BMS-v2.0-release.apk"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل APK</span><span data-lang="en">Download APK</span></a>
-          <span class="mono fname">GT-BMS-v2.0-release.apk</span>
-          <span class="mono sha" id="sha">SHA-256: 0522bff7a1f79bd61e7f59548951872bfa63da135039e1f6a655be4c357cc9cd</span>
+          <a class="btn android" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.1/GT-BMS-v2.1-release.apk"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل APK</span><span data-lang="en">Download APK</span></a>
+          <span class="mono fname">GT-BMS-v2.1-release.apk</span>
+          <span class="mono sha" id="sha">SHA-256: c4ec877876b35dd3ed031bb972b11388dfe34b2fb783780747a76ce46271ed85</span>
         </div>
       </div>
       <div class="dl-more">
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.0/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/v2.0"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/v2.1/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/v2.1"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
       </div>
     </div>
   </section>
 
   <section id="desktop">
-    <h2 data-lang="ar">GT-BMS للحاسوب 1.0</h2><h2 data-lang="en">GT-BMS for the computer 1.0</h2>
+    <h2 data-lang="ar">GT-BMS للحاسوب 1.0.1</h2><h2 data-lang="en">GT-BMS for the computer 1.0.1</h2>
     <p class="sub"><span data-lang="ar">غنو/لينكس (x86_64) · 3 ديسمبر 2026 · للقراءة فقط مثل الهاتف · Java مضمّنة، لا يلزم تثبيت شيء</span><span data-lang="en">GNU/Linux (x86_64) · 3 December 2026 · read-only like the phone · Java bundled, nothing else to install</span></p>
     <div class="release">
       <ul data-lang="ar">
@@ -427,6 +429,7 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>حزمة rpm</b> لفيدورا وريد هات وأوبن سوزي، والتحديث الذاتي يثبّتها عبر dnf أو zypper. <span class="mono">(0.1.6)</span></li>
         <li><b>أسماء الأيام بالعربية</b> في التقرير اليومي، وصفحة الاستهلاك بأقسام مثل الهاتف. <span class="mono">(0.1.7)</span></li>
         <li><b>تذكير الشحنة الكاملة</b> يقرأ فرق الخلايا في نهاية الشحن، كما في الهاتف 2.0. <span class="mono">(1.0)</span></li>
+        <li><b>صفوف التقارير</b> لا تقسم قيمة في نافذة ضيقة: تنزل تحت عنوانها إن لم تتسع. <span class="mono">(1.0.1)</span></li>
       </ul>
       <ul data-lang="en">
         <li><b>The battery over the computer's Bluetooth</b> (BlueZ, no root): scan, protocol detection, reconnection. The phone is asked to step aside and gets the battery back afterwards.</li>
@@ -438,39 +441,40 @@ section,#top{scroll-margin-top:6.5rem}
         <li><b>An rpm package</b> for Fedora, Red Hat and openSUSE; self-update installs it with dnf or zypper. <span class="mono">(0.1.6)</span></li>
         <li><b>Day names in your language</b> in the daily report, and the consumption page in sections like the phone. <span class="mono">(0.1.7)</span></li>
         <li><b>The full-charge reminder</b> weighs the cell difference at the end of the charge, as on the phone 2.0. <span class="mono">(1.0)</span></li>
+        <li><b>Report rows</b> no longer cut a value in a narrow window: it moves under its label. <span class="mono">(1.0.1)</span></li>
       </ul>
       <div class="dlgrid">
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic linux"><i class="fa-brands fa-linux" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">لينكس · AppImage</b><b data-lang="en">Linux · AppImage</b><small data-lang="ar">أي توزيعة x86_64 · دون تثبيت</small><small data-lang="en">Any x86_64 distribution · no install</small></span></div>
-          <a class="btn linux" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0/GT-BMS-desktop-1.0-x86_64.AppImage"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل AppImage</span><span data-lang="en">Download AppImage</span></a>
-          <span class="mono fname">GT-BMS-desktop-1.0-x86_64.AppImage</span>
-          <span class="mono sha">SHA-256: 1d3ef2eae1c436f5a064d1335c4342e9b05197586a8626139c886cf18eaba2c3</span>
+          <a class="btn linux" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0.1/GT-BMS-desktop-1.0.1-x86_64.AppImage"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل AppImage</span><span data-lang="en">Download AppImage</span></a>
+          <span class="mono fname">GT-BMS-desktop-1.0.1-x86_64.AppImage</span>
+          <span class="mono sha">SHA-256: 16a8a646a8265355bb9d716f2c41db45e09f698a0e56ce98df47362ad5052074</span>
         </div>
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic deb"><i class="fa-brands fa-debian" aria-hidden="true"></i><i class="fa-brands fa-ubuntu" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">ديبيان وأوبونتو · deb</b><b data-lang="en">Debian & Ubuntu · deb</b><small data-lang="ar">حزمة تُثبَّت بـ apt · amd64</small><small data-lang="en">Package installed with apt · amd64</small></span></div>
-          <a class="btn deb" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0/gt-bms-desktop_1.0_amd64.deb"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل deb</span><span data-lang="en">Download deb</span></a>
-          <span class="mono fname">gt-bms-desktop_1.0_amd64.deb</span>
-          <span class="mono sha">SHA-256: 1382da0bd8dfb68da669bfa2dfbf0ffb19ff27e7970f6dc3e7a66d40d56b1217</span>
+          <a class="btn deb" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0.1/gt-bms-desktop_1.0.1_amd64.deb"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل deb</span><span data-lang="en">Download deb</span></a>
+          <span class="mono fname">gt-bms-desktop_1.0.1_amd64.deb</span>
+          <span class="mono sha">SHA-256: 7dff20a73f5843cd6370af42306a70c193fcfddc7f953622cf4c782843900e4d</span>
         </div>
         <div class="dlc">
           <div class="dlc-h"><span class="dlc-ic rpm"><i class="fa-brands fa-fedora" aria-hidden="true"></i><i class="fa-brands fa-redhat" aria-hidden="true"></i><i class="fa-brands fa-suse" aria-hidden="true"></i></span>
             <span class="dlc-t"><b data-lang="ar">فيدورا وأوبن سوزي · rpm</b><b data-lang="en">Fedora & openSUSE · rpm</b><small data-lang="ar">حزمة تُثبَّت بـ dnf أو zypper · x86_64</small><small data-lang="en">Package installed with dnf or zypper · x86_64</small></span></div>
-          <a class="btn rpm" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0/gt-bms-desktop-1.0-1.x86_64.rpm"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل rpm</span><span data-lang="en">Download rpm</span></a>
-          <span class="mono fname">gt-bms-desktop-1.0-1.x86_64.rpm</span>
-          <span class="mono sha">SHA-256: 141cbc7628787956aa7cf9d6d8aa38c6aad182686ceda66f0d90182b2282824e</span>
+          <a class="btn rpm" href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0.1/gt-bms-desktop-1.0.1-1.x86_64.rpm"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-lang="ar">تنزيل rpm</span><span data-lang="en">Download rpm</span></a>
+          <span class="mono fname">gt-bms-desktop-1.0.1-1.x86_64.rpm</span>
+          <span class="mono sha">SHA-256: 2187ab9be35de0e8798dd0cd63f69c8b4237f9d0c2267bd397f92eb89686807f</span>
         </div>
       </div>
       <div class="dl-more">
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
-        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v1.0"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/download/desktop-v1.0.1/SHA256SUMS.txt"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>SHA256SUMS.txt</a>
+        <a href="https://github.com/SalehGNUTUX/GT-BMS/releases/tag/desktop-v1.0.1"><i class="fa-brands fa-github" aria-hidden="true"></i><span data-lang="ar">صفحة الإصدار</span><span data-lang="en">Release page</span></a>
       </div>
       <div class="cmds">
-        <div><b data-lang="ar">AppImage</b><b data-lang="en">AppImage</b><code dir="ltr">chmod +x GT-BMS-desktop-1.0-x86_64.AppImage &amp;&amp; ./GT-BMS-desktop-1.0-x86_64.AppImage</code></div>
-        <div><b data-lang="ar">ديبيان وأوبونتو</b><b data-lang="en">Debian, Ubuntu</b><code dir="ltr">sudo apt install ./gt-bms-desktop_1.0_amd64.deb</code></div>
-        <div><b data-lang="ar">فيدورا وريد هات</b><b data-lang="en">Fedora, Red Hat</b><code dir="ltr">sudo dnf install ./gt-bms-desktop-1.0-1.x86_64.rpm</code></div>
-        <div><b data-lang="ar">أوبن سوزي</b><b data-lang="en">openSUSE</b><code dir="ltr">sudo zypper install --allow-unsigned-rpm ./gt-bms-desktop-1.0-1.x86_64.rpm</code></div>
+        <div><b data-lang="ar">AppImage</b><b data-lang="en">AppImage</b><code dir="ltr">chmod +x GT-BMS-desktop-1.0.1-x86_64.AppImage &amp;&amp; ./GT-BMS-desktop-1.0.1-x86_64.AppImage</code></div>
+        <div><b data-lang="ar">ديبيان وأوبونتو</b><b data-lang="en">Debian, Ubuntu</b><code dir="ltr">sudo apt install ./gt-bms-desktop_1.0.1_amd64.deb</code></div>
+        <div><b data-lang="ar">فيدورا وريد هات</b><b data-lang="en">Fedora, Red Hat</b><code dir="ltr">sudo dnf install ./gt-bms-desktop-1.0.1-1.x86_64.rpm</code></div>
+        <div><b data-lang="ar">أوبن سوزي</b><b data-lang="en">openSUSE</b><code dir="ltr">sudo zypper install --allow-unsigned-rpm ./gt-bms-desktop-1.0.1-1.x86_64.rpm</code></div>
         <div><b data-lang="ar">فحص البلوتوث (خيار)</b><b data-lang="en">Bluetooth check (option)</b><code dir="ltr">--ble-scan 10</code></div>
       </div>
     </div>
@@ -549,7 +553,7 @@ section,#top{scroll-margin-top:6.5rem}
   })();
 
   // Point the main button at the newest release's APK when the API answers;
-  // the static v2.0 link stays as the fallback.
+  // the static v2.1 link stays as the fallback.
   fetch('https://api.github.com/repos/SalehGNUTUX/GT-BMS/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (rel) {

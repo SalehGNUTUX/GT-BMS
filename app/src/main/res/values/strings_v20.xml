@@ -13,4 +13,7 @@
     <string name="cons_empty">No trips in this period.</string>
     <string name="adv_balance_monthly">Normal: the cells were even (%2$d mV at the top of the last charge), so no balancing is needed now. But there has been no full charge for %1$d days: charge once until the charger stops by itself, so the BMS can reset its percentage at full.</string>
     <string name="adv_balance_uneven">Needs a check: the cells differed by %2$d mV at the top of the last charge, and there has been no full charge for %1$d days. Balancing only works above %3$.2f V per cell: charge once this week until the charger stops by itself.</string>
+    <string name="auto_switch_batteries">Connect to the saved battery that is here</string>
+    <string name="auto_switched">Switched to %1$s</string>
+    <string name="battery_nearby">nearby %1$d dBm</string>
 </resources>

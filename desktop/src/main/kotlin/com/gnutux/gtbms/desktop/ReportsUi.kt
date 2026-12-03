@@ -131,11 +131,39 @@ private fun Rows(rows: List<Pair<String, String>>) {
         Column(Modifier.fillMaxWidth().background(Palette.tile, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 2.dp)) {
             list.forEachIndexed { i, (k, v) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(k, color = Palette.grey, modifier = Modifier.weight(1f))
-                    Text(para(v), color = Palette.text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.3f))
-                }
+                LabelValue(k, para(v))
             }
+        }
+    }
+}
+
+/**
+ * A label and its value: side by side when both fit whole on one line (label at the start,
+ * value at the end), else the value under the label. Decided by measuring, so a word is
+ * never cut in the middle, the same rule as the phone.
+ */
+@Composable
+private fun LabelValue(k: String, v: String) {
+    androidx.compose.ui.layout.Layout(
+        { Text(k, color = Palette.grey); Text(v, color = Palette.text, fontWeight = FontWeight.Bold) },
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+    ) { ms, c ->
+        val gap = 12.dp.roundToPx()
+        val free = androidx.compose.ui.unit.Constraints()
+        val (lw, vw) = ms[0].maxIntrinsicWidth(Int.MAX_VALUE) to ms[1].maxIntrinsicWidth(Int.MAX_VALUE)
+        val w = c.maxWidth
+        if (lw + gap + vw <= w) {
+            val l = ms[0].measure(free); val r = ms[1].measure(free)
+            val h = maxOf(l.height, r.height)
+            layout(w, h) {
+                // placeRelative mirrors in RTL: label on the right, value on the left
+                l.placeRelative(0, (h - l.height) / 2)
+                r.placeRelative(w - r.width, (h - r.height) / 2)
+            }
+        } else {
+            val one = androidx.compose.ui.unit.Constraints(maxWidth = w)
+            val l = ms[0].measure(one); val r = ms[1].measure(one)
+            layout(w, l.height + r.height) { l.placeRelative(0, 0); r.placeRelative(0, l.height) }
         }
     }
 }

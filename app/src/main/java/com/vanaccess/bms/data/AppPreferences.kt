@@ -99,6 +99,11 @@ class AppPreferences(context: Context) {
         writeSaved(listOf(SavedBattery(address, name ?: address, protocol, System.currentTimeMillis())) + others.take(19))
     }
 
+    /** With several saved batteries: connect to whichever one is here. */
+    var autoSwitchBatteries: Boolean
+        get() = prefs.getBoolean("auto_switch_batteries", true)
+        set(value) = prefs.edit().putBoolean("auto_switch_batteries", value).apply()
+
     fun removeSavedBattery(address: String) = writeSaved(savedBatteries.filter { it.address != address })
 
     fun savedProtocolFor(address: String?): String? = savedBatteries.firstOrNull { it.address == address }?.protocol

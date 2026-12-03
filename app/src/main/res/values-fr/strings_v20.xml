@@ -12,4 +12,7 @@
     <string name="cons_empty">Aucun trajet sur cette période.</string>
     <string name="adv_balance_monthly">Normal : les cellules étaient proches (%2$d mV en haut de la dernière charge), aucun équilibrage n\'est nécessaire. Mais aucune charge complète depuis %1$d jours : chargez une fois jusqu\'à ce que le chargeur s\'arrête seul, pour que le BMS recale son pourcentage.</string>
     <string name="adv_balance_uneven">À vérifier : écart de %2$d mV entre cellules en haut de la dernière charge, et aucune charge complète depuis %1$d jours. L\'équilibrage n\'agit qu\'au-dessus de %3$.2f V par cellule : chargez une fois cette semaine jusqu\'à ce que le chargeur s\'arrête seul.</string>
+    <string name="auto_switch_batteries">Se connecter à la batterie enregistrée à proximité</string>
+    <string name="auto_switched">Passage à %1$s</string>
+    <string name="battery_nearby">à proximité %1$d dBm</string>
 </resources>

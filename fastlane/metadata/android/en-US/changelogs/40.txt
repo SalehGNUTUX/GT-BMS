@@ -1,0 +1,1 @@
+2.1: several batteries: when the battery in use is gone, the app listens for all saved batteries and connects to the strongest (the bike you are on), never leaving one that is still heard. Tap the battery name to switch by hand; nearby ones are marked. Value rows no longer cut a value in the middle.

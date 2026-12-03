@@ -976,6 +976,12 @@ class SettingsFragment : Fragment() {
         val others = prefs.savedBatteries.filter { it.address != prefs.selectedDeviceAddress }
         binding.tvSavedTitle.visibility = if (others.isEmpty()) View.GONE else View.VISIBLE
         val dp = resources.displayMetrics.density
+        if (others.isNotEmpty()) box.addView(com.google.android.material.switchmaterial.SwitchMaterial(requireContext()).apply {
+            text = getString(R.string.auto_switch_batteries)
+            setTextColor(Color.parseColor("#C9D1E0")); textSize = 13f
+            isChecked = prefs.autoSwitchBatteries
+            setOnCheckedChangeListener { _, on -> prefs.autoSwitchBatteries = on }
+        })
         others.forEach { sb ->
             val row = android.widget.LinearLayout(requireContext()).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
