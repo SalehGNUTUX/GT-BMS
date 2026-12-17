@@ -10,6 +10,7 @@ A free Android app (Arabic-first, also in English) that reads smart lithium batt
 BMS over Bluetooth LE, shows the data clearly, and alarms on full charge or low battery.
 
 [Website](https://salehgnutux.github.io/GT-BMS/) ·
+[Wiki](https://github.com/SalehGNUTUX/GT-BMS/wiki/English) ·
 [Latest release](https://github.com/SalehGNUTUX/GT-BMS/releases/latest) ·
 [العربية](README.md)
 

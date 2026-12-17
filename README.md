@@ -10,6 +10,7 @@
 ويعرضها بوضوح، مع منبّهات لاكتمال الشحن وانخفاض البطارية.
 
 [الموقع](https://salehgnutux.github.io/GT-BMS/) ·
+[الويكي](https://github.com/SalehGNUTUX/GT-BMS/wiki) ·
 [تنزيل أحدث إصدار](https://github.com/SalehGNUTUX/GT-BMS/releases/latest) ·
 [English](README.en.md)
 
