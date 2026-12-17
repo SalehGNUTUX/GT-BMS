@@ -76,7 +76,7 @@ class SettingsFragment : Fragment() {
     /** Where the automatic backups go. */
     private val backupFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) backups.setFolder(uri) }
 
-    private val backups by lazy { AutoBackupUi(this, { _binding?.boxAutoBackup }, { backupFolderLauncher.launch(null) },
+    private val backups: AutoBackupUi by lazy { AutoBackupUi(this, { _binding?.boxAutoBackup }, { backupFolderLauncher.launch(null) },
         { zip -> val app = requireContext().applicationContext
             AD.show(requireContext(), getString(R.string.backup_restore_q), message = getString(R.string.backup_restore_msg), buttons = listOf(
                 AD.Btn(getString(R.string.btn_cancel), AD.GREEN),
