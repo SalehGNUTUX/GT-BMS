@@ -125,7 +125,12 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                     text = ctx.getString(label)
                     isCheckable = true
                     isChecked = type == filter
-                    setOnClickListener { filter = type; reload() }
+                    setOnClickListener {
+                        filter = type; reload()
+                        // Each filter starts at its top, with its chip whole on the screen
+                        b.scrollLevels.scrollTo(0, 0)
+                        it.requestRectangleOnScreen(android.graphics.Rect(-(12 * dp).toInt(), 0, it.width + (12 * dp).toInt(), it.height))
+                    }
                 })
             }
         // Export as an icon-only chip on the same row as the filters

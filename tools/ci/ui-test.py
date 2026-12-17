@@ -70,11 +70,12 @@ def enrol():
     for _ in range(45):
         t = texts()
         if any("PIN" in x for x in t) and not any("fingerprint added" in x.lower() for x in t): sh("input text 1234"); sh("input keyevent 66"); time.sleep(3); continue
-        if any("added" in x.lower() for x in t) or "Done" in t: break
-        b = next((x for x in ("I agree", "Agree", "More", "Next", "Start", "Continue", "OK") if x in t), None)
+        if any("added" in x.lower() for x in t) or "done" in [x.lower() for x in t]: break
+        b = next((x for x in t if x.lower() in ("i agree", "agree", "more", "next", "start", "continue", "ok")), None)
         if b: tap(b)
         else: finger(1)
-    if "Done" in texts(): tap("Done")
+    d = next((x for x in texts() if x.lower() == "done"), None)
+    if d: tap(d)
     out = sh("dumpsys fingerprint"); return '"count":1' in out or "count: 1" in out
 
 
@@ -174,6 +175,7 @@ for _ in range(4):
     if has("pads", 0): break
     sh("input swipe 500 1500 500 700 300"); time.sleep(1)
 check("work logged", has("pads", 1)); shot("03d-log")
+for _ in range(2): y = box(next(n for n in nodes() if n.get("text") == "Levels"))[1] + 20; sh(f"input swipe 900 {y} 300 {y} 300"); time.sleep(1)
 tap_desc("Export reports"); tap("Battery report (PDF)"); check("PDF made", has("The report is ready", 15)); tap("Share"); time.sleep(2); shot("03e-pdf-share"); sh("input keyevent 4"); time.sleep(1)
 pdf = sh(f"run-as {PKG} ls cache/exports").split()
 if pdf: open("shots/report-en.pdf", "wb").write(adb("exec-out", "run-as", PKG, "cat", "cache/exports/" + pdf[-1], raw=True))
@@ -182,8 +184,9 @@ check("PDF file", bool(pdf) and os.path.getsize("shots/report-en.pdf") > 5000)
 # 2b. Automatic encrypted backup
 tap("Settings"); tap("Backup", scrolls=3); shot("04b-backup-off"); tap("Turn on")
 def two(pw):
-    e = [box(n) for n in nodes() if n.get("class") == "android.widget.EditText"]
-    for a in e[-2:]: sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(1); sh(f"input text {pw}"); time.sleep(.5)
+    for i in (-2, -1):   # read again each time: the keyboard moves the window
+        a = box([n for n in nodes() if n.get("class") == "android.widget.EditText"][i])
+        sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(1.5); sh(f"input text {pw}"); time.sleep(.5)
 two("abc"); tap("Save"); check("short password refused", has("Too short", 3)); tap("Cancel"); tap("Turn on"); two("secret1"); tap("Save"); check("first backup", has("1 copy saved", 20)); shot("04c-backup-on")
 tap("Back up now", wait=4); check("two copies counted", has("2 copies saved", 10))
 tap("Keep:"); tap("the last 3"); [tap("Back up now", wait=4) for _ in range(2)]; check("the oldest deleted by itself", has("3 copies saved", 10)); check("three files", sh(f"run-as {PKG} ls files/backups").count(".gtbms") == 3)
@@ -191,7 +194,7 @@ head = adb("exec-out", "run-as", PKG, "sh", "-c", "'cat files/backups/* | head -
 tap("Delete", scrolls=2); time.sleep(1); tap("Delete"); time.sleep(2)
 for _ in range(3): sh("input swipe 500 700 500 1500 300")
 time.sleep(1); check("one deleted by hand", has("2 copies saved", 5)); shot("04d-backups")
-tap("Restore", scrolls=2); check("restoring asks first", has("Restore this backup?", 8)); tap("Restore", wait=8); start(); check("the app is back after restoring", has("Settings", 10))
+a = box(next(n for n in nodes() if n.get("text") == "Restore")); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(2); check("restoring asks first", has("Restore this backup?", 8)); tap("Restore", wait=8); start(); check("the app is back after restoring", has("Settings", 10))
 tap("Battery"); tap("Reports"); tap("Charges"); check("reports still there", has("90%", 5))
 tap("Info"); shot("04-info"); check("signal strength row", has("Signal strength", 3))
 
@@ -239,6 +242,9 @@ sh("settings put system font_scale 1.3"); sh(f"cmd locale set-app-locales {PKG} 
 tap("كلمة المرور"); sh("input text abcd"); sh("input keyevent 66"); time.sleep(3)
 tap("البطارية"); tap("التقارير"); tap("الشحن"); time.sleep(1); sh("input tap 540 760"); time.sleep(2); shot("14-ar-charge-a"); sh("input swipe 540 1500 540 600 300"); time.sleep(1); shot("15-ar-charge-b")
 sh("input keyevent 4"); time.sleep(1)
+if not any("تصدير التقارير" in n.get("content-desc", "") for n in nodes()):
+    y = box(next(n for n in nodes() if n.get("text") in ("اليومي", "الشحن")))[1] + 20
+    for _ in range(3): sh(f"input swipe 300 {y} 900 {y} 300"); time.sleep(1)
 tap_desc("تصدير التقارير"); tap("تقرير البطارية (PDF)"); time.sleep(6); sh("input keyevent 4"); time.sleep(1)
 pdf = sh(f"run-as {PKG} ls -t cache/exports").split()
 if pdf: open("shots/report-ar.pdf", "wb").write(adb("exec-out", "run-as", PKG, "cat", "cache/exports/" + pdf[0], raw=True))
