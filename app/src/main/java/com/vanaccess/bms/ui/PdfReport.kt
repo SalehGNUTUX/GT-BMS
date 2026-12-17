@@ -120,7 +120,9 @@ object PdfReport {
         val p = Pages(ctx, "GT-BMS  •  " + Bidi.ltr(day.format(Date(now))))
 
         p.text(s(R.string.pdf_title), 20f, INK, true, 2f)
-        p.text(Bidi.join(name, s(vehicle.labelRes)), 13f, SOFT, false, 2f)
+        // A battery without a name goes by its Bluetooth address: an identifier, left out
+        val shown = name.takeIf { it != battery && !Regex("(?i).*([0-9a-f]{2}:){5}[0-9a-f]{2}.*").matches(it) } ?: s(R.string.lbl_battery)
+        p.text(Bidi.join(shown, s(vehicle.labelRes)), 13f, SOFT, false, 2f)
         p.text(Fmt.str(ctx, R.string.pdf_period, Bidi.ltr(day.format(Date(all.last().startMs))), Bidi.ltr(day.format(Date(now)))), 10.5f, SOFT)
 
         // Health
@@ -139,7 +141,7 @@ object PdfReport {
             st.weakCell?.let { p.row(s(R.string.stats_weak_cell), Fmt.str(ctx, R.string.stats_cell_times, it, st.weakCellTimes, st.trips)) }
         }
         if (curve != null && curve.months.size > 1) { p.y += 4; p.curve(curve) }
-        p.text(s(if (curve == null) R.string.hc_none else R.string.hc_how), 9.5f, SOFT)
+        p.text(s(when { curve == null -> R.string.hc_none; curve.fromDesign -> R.string.hc_how; else -> R.string.hc_how_first }), 9.5f, SOFT)
 
         // Use
         val u = Consumption.of(outs, charges, prefs::pricesAt); val cur = prefs.currency

@@ -170,7 +170,7 @@ for _ in range(4):
     sh("input swipe 500 1500 500 800 300"); time.sleep(1)
 shot("03b-health"); check("health over time", has("First measurements", 3))
 chip("Maintenance"); time.sleep(1); shot("03c-maintenance"); check("maintenance checks", has("Tyre pressure", 3) and has("In 14 days", 1))
-tap("Log work"); tap("Brakes"); tap("Note (optional)"); sh("input text pads"); sh("input keyevent 4"); time.sleep(1); tap("Save")
+tap("Log work", scrolls=3); tap("Brakes"); tap("Note (optional)"); sh("input text pads"); sh("input keyevent 4"); time.sleep(1); tap("Save")
 for _ in range(4):
     if has("pads", 0): break
     sh("input swipe 500 1500 500 700 300"); time.sleep(1)
@@ -190,7 +190,8 @@ def two(pw):
 two("abc"); tap("Save"); check("short password refused", has("Too short", 3)); tap("Cancel"); tap("Turn on"); two("secret1"); tap("Save"); check("first backup", has("1 copy saved", 20)); shot("04c-backup-on")
 tap("Back up now", wait=4); check("two copies counted", has("2 copies saved", 10))
 tap("Keep:"); tap("the last 3"); [tap("Back up now", wait=4) for _ in range(2)]; check("the oldest deleted by itself", has("3 copies saved", 10)); check("three files", sh(f"run-as {PKG} ls files/backups").count(".gtbms") == 3)
-head = adb("exec-out", "run-as", PKG, "sh", "-c", "'cat files/backups/* | head -c 8'", raw=True); check("encrypted file", head == b"GTBMSENC")
+first = sh(f"run-as {PKG} ls files/backups").split()[0]; head = adb("exec-out", "run-as", PKG, "cat", "files/backups/" + first, raw=True)
+check("encrypted file", head[:8] == b"GTBMSENC" and b"PK\x03\x04" not in head[:64]); print("      ", first, head[:12])
 tap("Delete", scrolls=2); time.sleep(1); tap("Delete"); time.sleep(2)
 for _ in range(3): sh("input swipe 500 700 500 1500 300")
 time.sleep(1); check("one deleted by hand", has("2 copies saved", 5)); shot("04d-backups")
@@ -248,7 +249,7 @@ if not any("تصدير التقارير" in n.get("content-desc", "") for n in n
 tap_desc("تصدير التقارير"); tap("تقرير البطارية (PDF)"); time.sleep(6); sh("input keyevent 4"); time.sleep(1)
 pdf = sh(f"run-as {PKG} ls -t cache/exports").split()
 if pdf: open("shots/report-ar.pdf", "wb").write(adb("exec-out", "run-as", PKG, "cat", "cache/exports/" + pdf[0], raw=True))
-sh("input tap 540 2300"); time.sleep(2); shot("16-ar-live")
+sh("input tap 540 2170"); time.sleep(2); shot("16-ar-live")
 if has("هل أصل؟", 1): tap("هل أصل؟"); time.sleep(1); shot("17-ar-reach"); tap("إغلاق")
 tap("الإعدادات"); tap("النسخ الاحتياطي", scrolls=3); time.sleep(2); shot("18-ar-backup")
 

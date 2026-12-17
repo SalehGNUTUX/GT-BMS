@@ -90,7 +90,7 @@ class DesktopTest {
             assertEquals(0, m.log.addFromPhone(listOf(com.vanaccess.bms.sync.SyncCodec.Notif(1_700_000_000_000, "انتهت الرحلة", "0.8 كم"))))
             // and the Live screen now shows the phone's reading
             val until2 = System.currentTimeMillis() + 10_000
-            while (m.state.value.basic == null && System.currentTimeMillis() < until2) Thread.sleep(50)
+            while ((m.state.value.basic == null || m.state.value.problem != null) && System.currentTimeMillis() < until2) Thread.sleep(50)
             assertTrue(m.state.value.viaPhone); assertEquals(48, m.state.value.basic?.soc); assertEquals(23, m.state.value.cells.size)
             assertEquals(null, m.state.value.problem)
             m.stop()
