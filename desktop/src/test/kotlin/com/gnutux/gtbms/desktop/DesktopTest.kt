@@ -39,6 +39,12 @@ class DesktopTest {
         val m = Monitor(home)
         assertEquals(2, m.importPhoneBackup(zip))
         assertEquals(0, m.importPhoneBackup(zip))                       // not twice
+        // The same backup encrypted by the phone: opens with its password only
+        val V = com.vanaccess.bms.data.Vault
+        val locked = File(tmp(), "GT-BMS-auto-20261217-120000.gtbms").apply { writeBytes(V.seal(zip.readBytes(), V.key("secret1", rounds = 1000))) }
+        assertEquals(-1, m.importPhoneBackup(locked))
+        assertEquals(0, m.importPhoneBackup(locked) { "secret1" })
+        assertTrue(runCatching { m.importPhoneBackup(locked) { "other" } }.exceptionOrNull() is com.vanaccess.bms.data.Vault.WrongPassword)
         val list = m.store.list()
         assertEquals(2, list.size)
         assertEquals(1, m.store.points(list.first { it.type == Session.TYPE_CHARGE }.id).size)
