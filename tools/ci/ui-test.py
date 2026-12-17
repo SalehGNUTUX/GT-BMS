@@ -30,7 +30,7 @@ def nodes():
 
 
 def box(n): return list(map(int, re.findall(r"\d+", n.get("bounds"))))
-def texts(): return [n.get("text") for n in nodes() if n.get("text")]
+def texts(): return [n.get("text").replace("\u00a0", " ") for n in nodes() if n.get("text")]
 
 
 def has(t, secs=10):
@@ -104,11 +104,11 @@ for f in ("t.db", "last_reading.json", "gt_bms_prefs.xml"): adb("push", f, "/dat
 sh("chmod 644 /data/local/tmp/*")
 sh(f"run-as {PKG} sh -c 'mkdir -p databases shared_prefs files; cp /data/local/tmp/t.db databases/gt_bms_reports.db; cp /data/local/tmp/gt_bms_prefs.xml shared_prefs/; cp /data/local/tmp/last_reading.json files/'")
 start()
-for _ in range(3):
+for _ in range(3):                      # the questions asked once, one per start
     t = texts()
-    if "Later" in t: tap("Later")
-    elif "Not now" in t: tap("Not now")
-stop(); start()
+    for no in ("Later", "Not now"):
+        if no in t: tap(no)
+    stop(); start()
 
 # 1. The range out of reach uses the trips (about 21 Wh/km: over 80 km), not the vehicle's usual 35 (under 60 km)
 r = [int(m.group(1)) for x in texts() for m in [re.search(r"≈ (\d+) km", x)] if m]

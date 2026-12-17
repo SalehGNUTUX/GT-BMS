@@ -82,7 +82,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q rpm fakeroot xvfb libgl1
+      - run: sudo apt-get update -q && sudo apt-get install -y -q rpm fakeroot xvfb libgl1 desktop-file-utils
       - run: ./gradlew --no-daemon :desktop:packageDeb :desktop:packageRpm :desktop:packageAppImage
       - run: sh desktop/packaging/make-appimage.sh
       - name: The packaged program starts
