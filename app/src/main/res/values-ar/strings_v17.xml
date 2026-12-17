@@ -10,7 +10,7 @@
     <string name="tone_cell">الخلية المبكر</string>
     <string name="alarm_bad_value">غير ممكنة لهذه البطارية. المسموح: %1$s. لم تُحفظ.</string>
     <string name="eta_cut_now">القطع متوقع خلال أقل من دقيقتين (الخلية %1$d)</string>
-    <string name="eta_cut_soon">القطع متوقع خلال أقل من %1$d د (الخلية %2$d)</string>
+    <string name="eta_cut_soon">القطع متوقع خلال أقل من %1$d \"د\" (الخلية %2$d)</string>
     <string name="eta_end">نهاية الشحن بعد نحو %1$s</string>
     <string name="eta_end_soon">نهاية الشحن خلال دقائق</string>
     <string name="live_charge_stopped">توقف الشحن · بدأ %1$s · +%2$.2f أمبير·ساعة</string>
@@ -31,12 +31,12 @@
     <string name="rep_stop_max">أعلى خلية عند التوقف</string>
     <string name="rep_stop_min">أدنى خلية عند التوقف</string>
     <string name="rep_stop_delta">الفرق عند التوقف</string>
-    <string name="rep_rest">بعد راحة 10 د</string>
+    <string name="rep_rest">بعد راحة 10 \"د\"</string>
     <string name="rep_target">هدفك</string>
     <string name="rep_target_yes">تحقق</string>
     <string name="rep_target_no">لم يتحقق</string>
     <string name="rep_eta">تقدير الوقت</string>
-    <string name="rep_eta_val">%1$s، والفعلي %2$s (الخطأ %3$+d د)</string>
+    <string name="rep_eta_val">%1$s، والفعلي %2$s (الخطأ %3$+d \"د\")</string>
     <string name="stats_title">إحصائيات الشحن</string>
     <string name="stats_total">الشحنات المسجلة</string>
     <string name="stats_cut">قطعتها الحماية</string>
@@ -47,7 +47,7 @@
     <string name="stats_weak_cell">أدنى خلية تحت الحمل</string>
     <string name="stats_cell_times">الخلية %1$d (%2$d من %3$d)</string>
     <string name="stats_eta">متوسط خطأ تقدير الوقت</string>
-    <string name="stats_min">%1$d د</string>
+    <string name="stats_min">%1$d \"د\"</string>
     <string name="bg_title">الرحلات والشاشة مطفأة</string>
     <string name="bg_text">قد يُنيم أندرويد GT-BMS وهو في جيبك، فتضيع الرحلة أو تنقطع. اسمح له بالعمل في الخلفية دون تقييد البطارية.\n\nيمكنك تغيير ذلك لاحقاً من الإعدادات › المركبة والرحلات.</string>
     <string name="bg_allow">سماح</string>

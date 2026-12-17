@@ -10,7 +10,18 @@ object Fmt {
     fun dur(ctx: Context, seconds: Double): String =
         Bidi.duration(seconds, ctx.getString(R.string.dur_hm), ctx.getString(R.string.dur_m), ctx.getString(R.string.dur_s))
 
+    /** Like getString, but numbers with a dot as everywhere else in the app (Arabic would write 3,456). */
+    fun str(ctx: Context, id: Int, vararg args: Any?): String = String.format(java.util.Locale.US, ctx.getString(id), *args)
+
     fun value(s: String) = Bidi.value(s)
+
+    /** Bluetooth signal in words, with its colour. */
+    fun signal(dbm: Int): Pair<Int, String> = when {
+        dbm >= -65 -> R.string.signal_strong to "#43D17A"
+        dbm >= -80 -> R.string.signal_good to "#43D17A"
+        dbm >= -90 -> R.string.signal_weak to "#F5B83D"
+        else -> R.string.signal_poor to "#F0544F"
+    }
 
     fun rtl(ctx: Context) = ctx.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
 

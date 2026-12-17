@@ -92,6 +92,8 @@ class BleService : LifecycleService() {
         @Volatile var lastDataMs: Long = 0L
         /** Guided capacity test (Reports → Levels). */
         val capacityTest = MutableLiveData<com.vanaccess.bms.reports.CapacityTest.State>()
+        /** Signal of the connected battery (dBm, read every 10 s); null = not connected. */
+        val signalDbm = MutableLiveData<Int?>(null)
         /** Cells that sit lowest over time (CellTracker), for the Cells tab. */
         val cellStats = MutableLiveData(com.vanaccess.bms.reports.CellTracker.Report())
         private var lastDataPersistMs = 0L
@@ -976,6 +978,7 @@ class BleService : LifecycleService() {
         bluetoothGatt?.disconnect()
         bluetoothGatt?.close()
         bluetoothGatt = null
+        signalDbm.postValue(null)
         connectionState.postValue(ConnectionState.DISCONNECTED)
         updateNotification(getString(R.string.st_disconnected), "")
     }
@@ -1039,6 +1042,7 @@ class BleService : LifecycleService() {
                     attempts = 0; passiveLink = false
                     keepAlive.hold(60_000L)            // time for services, protocol and the first readings
                     log("connected")
+                    handler.postDelayed({ runCatching { if (bluetoothGatt === gatt) gatt.readRemoteRssi() } }, 4_000L)
                     connectionState.postValue(ConnectionState.CONNECTED)
                     updateNotification(getString(R.string.st_connected), gatt.device.name ?: gatt.device.address)
                     // Request a larger MTU; onMtuChanged fires then we discover services
@@ -1047,7 +1051,7 @@ class BleService : LifecycleService() {
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     if (connectionState.value == ConnectionState.CONNECTED) log("disconnected, status $status" +
                         if (rssi != 0) ", signal $rssi dBm ${(android.os.SystemClock.uptimeMillis() - rssiAt) / 1000}s before" else "")
-                    rssi = 0
+                    rssi = 0; signalDbm.postValue(null)
                     // Stay awake for the direct attempts and for handing over to the passive one
                     keepAlive.hold()
                     stopPolling()
@@ -1067,7 +1071,7 @@ class BleService : LifecycleService() {
         }
 
         override fun onReadRemoteRssi(gatt: BluetoothGatt, value: Int, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) { rssi = value; rssiAt = android.os.SystemClock.uptimeMillis() }
+            if (status == BluetoothGatt.GATT_SUCCESS) { rssi = value; rssiAt = android.os.SystemClock.uptimeMillis(); signalDbm.postValue(value) }
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
@@ -1918,7 +1922,15 @@ class BleService : LifecycleService() {
         val now = System.currentTimeMillis()
         if (now - learnedAtMs > 15 * 60_000L) {
             learnedAtMs = now
-            Thread { learnedCache = try { com.vanaccess.bms.reports.ReportStore.get(this).learnedConsumption(prefs.selectedDeviceAddress) } catch (_: Exception) { null } }.start()
+            val first = learnedCache == null
+            if (first) learnedCache = prefs.learnedUse
+            val addr = prefs.selectedDeviceAddress
+            Thread {
+                val l = try { com.vanaccess.bms.reports.ReportStore.get(this).learnedConsumption(addr) } catch (_: Exception) { null }
+                if (addr == prefs.selectedDeviceAddress) { learnedCache = l; prefs.learnedUse = l }
+            }.start()
+            // Nothing remembered yet: no range for a moment rather than one from the vehicle's usual value
+            if (first && learnedCache == null && prefs.consumptionWhKm <= 0) return null
         }
         return com.vanaccess.bms.reports.RangeEstimator.estimate(info.remainCapacity, info.fullCapacity, info.packVoltage,
             prefs.bmsCellCount, com.vanaccess.bms.reports.BatteryModel.nominalCell(prefs.chemistry), prefs.consumptionWhKm.toDouble(), learnedCache,

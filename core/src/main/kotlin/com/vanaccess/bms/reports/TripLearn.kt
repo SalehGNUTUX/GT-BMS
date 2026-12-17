@@ -19,6 +19,26 @@ object TripLearn {
         return trips.sumOf { it.d("wh") } / km to km
     }
 
+    data class Rise(val pct: Double, val km: Double, val recentWhKm: Double, val beforeWhKm: Double)
+
+    /**
+     * Consumption that went up and stayed up: the last 20+ km against the 40+ km before them
+     * ([trips] newest first). One windy ride is not it; soft tyres or a rubbing brake are.
+     */
+    fun rising(trips: List<Session>): Rise? {
+        val t = trips.filter { it.type == Session.TYPE_TRIP && it.d("distance_km") >= 0.3 && it.d("wh") > 0 && energyComplete(it) }
+        var km = 0.0
+        val n = t.indexOfFirst { km += it.d("distance_km"); km >= 20.0 } + 1
+        if (n < 3) return null
+        val before = t.drop(n).take(40)
+        val kmBefore = before.sumOf { it.d("distance_km") }
+        if (kmBefore < 40.0) return null
+        val a = t.take(n).sumOf { it.d("wh") } / km
+        val b = before.sumOf { it.d("wh") } / kmBefore
+        val pct = (a - b) / b * 100
+        return if (pct >= 12) Rise(pct, km, a, b) else null
+    }
+
     /** (Wh recovered per km, % of the energy, km) from [recent] trips (the last 31), [except] left out. */
     fun regen(recent: List<Session>, maxTrips: Int = 30, except: Long = -1): Triple<Double, Double, Double>? {
         val t = recent.filter {

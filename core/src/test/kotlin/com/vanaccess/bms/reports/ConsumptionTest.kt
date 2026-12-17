@@ -33,6 +33,21 @@ class ConsumptionTest {
         assertEquals(10.0, s.whPerKm!!, 1e-9)
     }
 
+    @Test fun recoveredDistance() {
+        val t = trip(0, 10.0, 200.0).also { it.data.put("regen_wh", 10.0) }
+        assertEquals(0.5, Consumption.of(listOf(t), emptyList()) { Prices(0, 0.0, "", 0.0, 0.0) }.regenKm!!, 1e-9)
+        assertNull(Consumption.of(listOf(trip(0, 10.0, 200.0)), emptyList()) { Prices(0, 0.0, "", 0.0, 0.0) }.regenKm)
+    }
+
+    /** Newest first: the last 20 km cost more per km than the 50 km before them. */
+    @Test fun risingConsumption() {
+        fun t(n: Int, whKm: Double) = List(n) { trip(0, 5.0, 5 * whKm).also { s -> s.data.put("gap_s", 0) } }
+        val r = TripLearn.rising(t(4, 26.0) + t(10, 20.0))!!
+        assertEquals(30.0, r.pct, 1e-9); assertEquals(20.0, r.beforeWhKm, 1e-9)
+        assertNull(TripLearn.rising(t(4, 21.0) + t(10, 20.0)))      // within the usual scatter
+        assertNull(TripLearn.rising(t(4, 26.0) + t(3, 20.0)))       // too little before it to compare
+    }
+
     @Test fun periodAndMonths() {
         val now = 40 * day
         val all = listOf(trip(now - 2 * day, 5.0, 50.0), trip(now - 35 * day, 5.0, 50.0))

@@ -99,6 +99,14 @@ class AppPreferences(context: Context) {
         writeSaved(listOf(SavedBattery(address, name ?: address, protocol, System.currentTimeMillis())) + others.take(19))
     }
 
+    /**
+     * Consumption last learned from this battery's trips (Wh/km, km covered), so the range is right
+     * from the first moment, before the reports are read again. Null = nothing learned yet.
+     */
+    var learnedUse: Pair<Double, Double>?
+        get() = prefs.getFloat(k("learned_whkm"), 0f).takeIf { it > 0 }?.let { it.toDouble() to prefs.getFloat(k("learned_km"), 0f).toDouble() }
+        set(v) = prefs.edit().putFloat(k("learned_whkm"), v?.first?.toFloat() ?: 0f).putFloat(k("learned_km"), v?.second?.toFloat() ?: 0f).apply()
+
     /** With several saved batteries: connect to whichever one is here. */
     var autoSwitchBatteries: Boolean
         get() = prefs.getBoolean("auto_switch_batteries", true)

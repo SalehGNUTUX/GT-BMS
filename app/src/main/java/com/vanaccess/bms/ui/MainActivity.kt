@@ -184,8 +184,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        val lock = com.vanaccess.bms.lock.AppLock.mustUnlock(this)
+        binding.root.visibility = if (lock) View.INVISIBLE else View.VISIBLE
+        if (lock) com.vanaccess.bms.lock.LockActivity.unlock(this) else com.vanaccess.bms.lock.AppLock.returned()
+        com.vanaccess.bms.lock.applyPrivacy(this)
         // On screen: look for the battery now, and GPS may be declared again for the service
         BleService.instance?.let { it.wake(); it.refreshForegroundType() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) com.vanaccess.bms.lock.AppLock.left()
     }
 
     private lateinit var prefs: AppPreferences

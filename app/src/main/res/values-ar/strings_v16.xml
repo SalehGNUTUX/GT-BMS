@@ -32,9 +32,9 @@
     <string name="cost_price_hint">سعر kWh</string>
     <string name="cost_currency_hint">العملة</string>
     <string name="cost_fuel_price_hint">سعر اللتر</string>
-    <string name="cost_fuel_l100_hint">لتر/100 كم</string>
+    <string name="cost_fuel_l100_hint">لتر/100 \"كم\"</string>
     <string name="cost_row">تكلفة الطاقة</string>
-    <string name="cost_per_km">التكلفة لكل كم</string>
+    <string name="cost_per_km">التكلفة لكل \"كم\"</string>
     <string name="cost_fuel">الرحلة نفسها بالوقود</string>
     <string name="switch_battery">اختر البطارية</string>
     <string name="devreport_title">البطارية لا تُقرأ بشكل صحيح؟</string>
@@ -56,8 +56,8 @@
     <string name="adv_drive_onoff">أسلوب «اضغط وأفلت» %1$d مرة. كان يناسب بطاريات الرصاص التي تستعيد شيئاً من جهدها في الراحة؛ الليثيوم لا يحتاج راحة، والسرعة الثابتة أكفأ.</string>
     <string name="adv_drive_smooth">قيادة سلسة: لا قفزات تيار مفاجئة.</string>
     <string name="adv_drive_high_current">%1$d٪ من الرحلة فوق %2$.0f أمبير. السرعة العالية ترفع التيار والحرارة والاستهلاك؛ السرعة المعتدلة تطيل المدى وعمر البطارية.</string>
-    <string name="adv_usage_shocks">آخر %1$d رحلات: %2$d قفزة تيار مفاجئة على %3$.1f كم.</string>
-    <string name="adv_usage_best_speed">أكفأ متوسط سرعة لرحلاتك: %1$d–%2$d كم/س (%3$.1f واط·ساعة/كم)، مقابل %4$d–%5$d كم/س (%6$.1f واط·ساعة/كم).</string>
+    <string name="adv_usage_shocks">آخر %1$d رحلات: %2$d قفزة تيار مفاجئة على %3$.1f \"كم\".</string>
+    <string name="adv_usage_best_speed">أكفأ متوسط سرعة لرحلاتك: %1$d–%2$d \"كم/س\" (%3$.1f واط·ساعة/\"كم\")، مقابل %4$d–%5$d \"كم/س\" (%6$.1f واط·ساعة/\"كم\").</string>
     <string name="adv_usage_protection_repeats">سجل النظام يُظهر قطع الحماية للشحنة نفسها %1$d مرات: الشاحن يعيد الشحن بعد كل تحرير. افصله بعد الامتلاء، أو استعمل شاحناً بجهد %2$.1f فولت.</string>
     <string-array name="driving_tips">
         <item>اضغط المقبض تدريجياً وثبّته؛ تجنّب «اضغط وأفلت» المتكرر — كان مناسباً للرصاص لا لليثيوم.</item>
@@ -68,15 +68,15 @@
         <item>راقب «الخلايا عبر الزمن»: إن بقيت خلية تهبط تحت الحمل، خفّف التسارع وافحص التوازن.</item>
     </string-array>
     <string name="cost_fuel_price_title">سعر لتر الوقود</string>
-    <string name="cost_fuel_l100_title">استهلاك الوقود (لتر لكل 100 كم)</string>
+    <string name="cost_fuel_l100_title">استهلاك الوقود (لتر لكل 100 \"كم\")</string>
     <string name="info_price_kwh">ما تدفعه مقابل 1 كيلوواط·ساعة من الكهرباء، كما في فاتورتك (مثلاً 0.80 أو 1.20).\nيضربه GT-BMS في الطاقة التي دخلت البطارية، مع نحو 15٪ تضيع في الشاحن، ليعطيك تكلفة كل شحنة ورحلة وكيلومتر.\nاتركه 0 لإخفاء التكلفة.</string>
     <string name="info_currency">اسم مختصر أو رمز يظهر بجانب التكلفة: MAD، درهم، €، \$، DZD، TND…\nمجرد تسمية؛ لا يُجرى أي تحويل.</string>
     <string name="info_fuel_price">اختياري. سعر لتر البنزين بالعملة نفسها.\nمع خانة الاستهلاك، تعرض كل رحلة أيضاً كم كانت ستكلف المسافة نفسها بمركبة بنزين.</string>
-    <string name="info_fuel_l100">اختياري. كم لتراً تستهلك مركبة بنزين مماثلة لكل 100 كم (دراجة نارية صغيرة: نحو 2–3؛ سيارة صغيرة: 5–7).\nمثال: 2.5 لتر/100 كم بسعر 17 للتر › 10 كم تكلف 4.25 وقوداً.\nاتركها فارغة لإخفاء المقارنة.</string>
+    <string name="info_fuel_l100">اختياري. كم لتراً تستهلك مركبة بنزين مماثلة لكل 100 \"كم\" (دراجة نارية صغيرة: نحو 2–3؛ سيارة صغيرة: 5–7).\nمثال: 2.5 لتر/100 \"كم\" بسعر 17 للتر › 10 \"كم\" تكلف 4.25 وقوداً.\nاتركها فارغة لإخفاء المقارنة.</string>
     <string name="about_site">🌐  موقع GT-BMS</string>
     <string name="about_gnutux">🧩  مشاريع غنوتوكس</string>
     <string name="about_speedometer_open">🛵  فتح GT-SPEEDOMETER</string>
     <string name="about_speedometer">مشروعنا الشقيق: عدّاد سرعة ومسافة ومسار للهاتف فوق كاميرا حيّة. اعتمد عليه GT-BMS في جلب عدد من مزاياه (السرعة والمسافة بالـGPS في الرحلات، وتسجيل المسار، وفتح المسارات في OsmAnd).</string>
     <string name="rep_energy_partial">انقطع البلوتوث: الطاقة تغطي جزءاً من الرحلة فقط</string>
-    <string name="rep_gap">انقطع البلوتوث %1$.1f د</string>
+    <string name="rep_gap">انقطع البلوتوث %1$.1f \"د\"</string>
 </resources>

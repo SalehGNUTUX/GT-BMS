@@ -29,6 +29,8 @@ object Consumption {
         val litres: Double?,
     ) {
         val saved: Double? get() = if (elec != null && fuel != null) fuel - elec else null
+        /** The distance the recovered energy gives back, at the period's own consumption. */
+        val regenKm: Double? get() = whPerKm?.takeIf { it > 0 && regenWh > 0 }?.let { regenWh / it }
         val perKm: Double? get() = if (elec != null && km > 0) elec / km else null
     }
 

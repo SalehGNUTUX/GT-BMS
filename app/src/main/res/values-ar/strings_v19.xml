@@ -5,7 +5,7 @@
     <string name="pc_channel">الحاسوب</string>
     <string name="pc_sync_title">المزامنة مع الحاسوب</string>
     <string name="pc_sync_desc">يتبادل GT-BMS على غنو/لينكس التقارير مع الهاتف عبر شبكة البيت فقط، ولا يخرج شيء إلى الإنترنت. افتح المزامنة، ثم أدخل الرمز في الحاسوب.</string>
-    <string name="pc_sync_open">فتح المزامنة (10 د)</string>
+    <string name="pc_sync_open">فتح المزامنة (10 \"د\")</string>
     <string name="pc_sync_close">إغلاق المزامنة</string>
     <string name="pc_code">الرمز الذي تدخله في الحاسوب</string>
     <string name="pc_address">العنوان:</string>
@@ -31,8 +31,8 @@
     <string name="standby_desc">يرنّ إذا ابتعدت عن الدراجة وهي تعمل ومتوقفة (المصباح والشاشة). يتعلّم تيار التشغيل الخاص بها.</string>
     <string name="standby_live">تعمل دون حركة منذ %1$s · %2$s</string>
     <string name="standby_day">التشغيل دون حركة</string>
-    <string name="dur_m">%1$d د</string>
-    <string name="dur_s">%1$d ث</string>
+    <string name="dur_m">%1$d \"د\"</string>
+    <string name="dur_s">%1$d \"ث\"</string>
     <string name="design_liquid">سائل — سائل أزرق يبهت كلما قلّ الشحن، يتموج ويميل مع ميل الهاتف</string>
     <string name="design_cells" formatted="false">خلايا ملونة — 20 مربعاً ملوّنة من الأحمر في الأسفل إلى الأخضر</string>
     <string name="design_horizontal">أفقي — بطارية عريضة تمتلئ باتجاه القراءة</string>

@@ -12,6 +12,13 @@ class BidiTest {
         assertEquals("${L}20$P  •  ${L}56\u00A0s$P", Bidi.join("20", null, " ", "56 s"))
     }
 
+    @Test fun sentenceBreaksBetweenWordsOnly() {
+        val v = Bidi.value("توقف قبل الامتلاء: فُصل الشاحن أو انقطعت الكهرباء بعد 10 دقائق")
+        assertEquals(true, v.contains("الشاحن أو"))
+        assertEquals(true, v.contains("بعد\u00A010\u00A0دقائق"))
+        assertEquals("${F}3.456\u00A0فولت\u00A0(الخلية\u00A016)$P", Bidi.value("3.456 فولت (الخلية 16)"))
+    }
+
     @Test fun rangeStaysInTimeOrder() {
         val r = Bidi.range("63%", "50%")
         assertEquals("${L}63%$P – ${L}50%$P", r)

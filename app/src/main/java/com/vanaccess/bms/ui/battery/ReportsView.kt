@@ -256,9 +256,9 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     }
 
     private fun badges(s: Session) = buildList {
-        if (s.b("energy_partial")) add("⚠ " + (if (s.d("energy_km") > 0) ctx.getString(R.string.rep_energy_part_km, s.d("energy_km"), s.d("distance_km"))
+        if (s.b("energy_partial")) add("⚠ " + (if (s.d("energy_km") > 0) com.vanaccess.bms.ui.Fmt.str(ctx, R.string.rep_energy_part_km, s.d("energy_km"), s.d("distance_km"))
             else ctx.getString(R.string.rep_energy_partial)))
-        else if (s.d("gap_s") >= 30) add("📶 " + ctx.getString(R.string.rep_gap, s.i("gap_s") / 60.0))
+        else if (s.d("gap_s") >= 30) add("📶 " + com.vanaccess.bms.ui.Fmt.str(ctx, R.string.rep_gap, s.i("gap_s") / 60.0))
         if (s.b("ended_by_protection")) add("⚠ " + ctx.getString(R.string.rep_by_protection))
         val jumped = s.data.has("soc_before_stop") && s.i("soc_after_stop") - s.i("soc_before_stop") >= 2
         if (s.type == Session.TYPE_CHARGE && s.b("reached_full")) add(
@@ -273,7 +273,9 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             buttons = listOf(
                 com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREEN),
                 com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_delete), com.vanaccess.bms.ui.AppDialog.RED) {
-                    thread { ReportStore.get(ctx).delete(s.id); fragment.activity?.runOnUiThread { reload() } }
+                    com.vanaccess.bms.lock.AppLock.guard(fragment.activity, com.vanaccess.bms.lock.AppLock.Guard.DELETE) {
+                        thread { ReportStore.get(ctx).delete(s.id); fragment.activity?.runOnUiThread { reload() } }
+                    }
                 },
             ))
     }
@@ -356,7 +358,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         if (d.socCharged > 0) rows += R.string.day_soc_charged to "${d.socCharged}%"
         rows.sec(R.string.sec_battery)
         if (d.maxCurrent > 0) rows += R.string.rep_max_current to f("%.1f A", d.maxCurrent)
-        if (d.minCellV > 0) rows += R.string.rep_min_cell to ctx.getString(R.string.cell_at, d.minCellV, d.minCellIdx)
+        if (d.minCellV > 0) rows += R.string.rep_min_cell to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, d.minCellV, d.minCellIdx)
         d.maxTemp?.let { rows += R.string.rep_max_temp to f("%.0f °C", it) }
         // at the prices of that day
         val cp = com.vanaccess.bms.data.AppPreferences(ctx).pricesAt(d.startMs)
@@ -372,7 +374,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     private fun showDay(d: com.vanaccess.bms.reports.DayReport) {
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), (8 * dp).toInt())
+            setPadding(0, (4 * dp).toInt(), 0, (8 * dp).toInt())
         }
         col.addView(text(ctx.getString(if (isToday(d)) R.string.day_so_far else R.string.day_24h), cGrey, 12f, false))
         val rows = dayRows(d)
@@ -428,7 +430,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
     private fun showDetail(s: Session) {
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), (8 * dp).toInt())
+            setPadding(0, (4 * dp).toInt(), 0, (8 * dp).toInt())
         }
         val charge = s.type == Session.TYPE_CHARGE
         val rows = mutableListOf<Pair<Int, String>>()
@@ -440,7 +442,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             rows += R.string.rep_avg_current to f("%.1f A", s.avgA)
             rows += R.string.rep_charging_cur to f("%.1f A", s.d("max_current"))
             rows += R.string.rep_max_v to f("%.2f V", s.d("max_v"))
-            if (s.d("max_cell_v") > 0) rows += R.string.rep_max_cell to ctx.getString(R.string.cell_at, s.d("max_cell_v"), s.i("max_cell_idx"))
+            if (s.d("max_cell_v") > 0) rows += R.string.rep_max_cell to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("max_cell_v"), s.i("max_cell_idx"))
             rows += R.string.rep_max_delta to "${s.i("max_delta_mv")} mV"
             if (s.data.has("stop_reason")) {
                 rows.sec(R.string.sec_stop)
@@ -451,13 +453,13 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                     if (s.data.has("soc_counted")) s.i("soc_counted") else null)
                 rows += R.string.rep_stop_v to f("%.2f V", s.d("stop_v"))
                 if (s.i("stop_max_idx") > 0) {
-                    rows += R.string.rep_stop_max to ctx.getString(R.string.cell_at, s.d("stop_max_cell"), s.i("stop_max_idx"))
-                    rows += R.string.rep_stop_min to ctx.getString(R.string.cell_at, s.d("stop_min_cell"), s.i("stop_min_idx"))
+                    rows += R.string.rep_stop_max to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("stop_max_cell"), s.i("stop_max_idx"))
+                    rows += R.string.rep_stop_min to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("stop_min_cell"), s.i("stop_min_idx"))
                     rows += R.string.rep_stop_delta to "${s.i("stop_delta_mv")} mV"
                 }
                 if (s.i("top_main") > 0) rows += R.string.rep_top to ctx.getString(R.string.rep_top_val,
                     s.i("top_start"), s.i("top_main"), s.i("top_main_pct"), s.i("stop_max_idx"))
-                if (s.d("gap_s") >= 30) rows += R.string.rep_gap_row to ctx.getString(R.string.stats_min, Math.round(s.d("gap_s") / 60).toInt().coerceAtLeast(1))
+                if (s.d("gap_s") >= 30) rows += R.string.rep_gap_row to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.stats_min, Math.round(s.d("gap_s") / 60).toInt().coerceAtLeast(1))
                 if (s.data.has("rest_v")) rows += R.string.rep_rest to f("%.2f V  •  %d mV", s.d("rest_v"), s.i("rest_delta_mv"))
                 if (s.data.has("target_v") || s.data.has("target_soc")) {
                     val ok = (s.d("target_v") > 0 && s.d("max_v") >= s.d("target_v")) ||
@@ -468,7 +470,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 }
                 if (s.data.has("eta_first_min")) {
                     val real = (s.endMs - s.startMs) / 60000.0
-                    rows += R.string.rep_eta to ctx.getString(R.string.rep_eta_val, dur(s.d("eta_first_min") * 60), dur(real * 60),
+                    rows += R.string.rep_eta to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.rep_eta_val, dur(s.d("eta_first_min") * 60), dur(real * 60),
                         Math.round(s.d("eta_first_min") - real).toInt())
                 }
             }
@@ -494,9 +496,9 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             rows.sec(R.string.sec_battery)
             rows += R.string.rep_max_current to f("%.1f A", s.d("max_current"))
             rows += R.string.rep_min_v to f("%.2f V", s.d("min_v"))
-            if (s.d("min_cell_v") > 0) rows += R.string.rep_min_cell to ctx.getString(R.string.cell_at, s.d("min_cell_v"), s.i("min_cell_idx"))
+            if (s.d("min_cell_v") > 0) rows += R.string.rep_min_cell to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("min_cell_v"), s.i("min_cell_idx"))
             if (s.i("max_delta_mv") > 0) rows += R.string.rep_max_delta_load to
-                (s.deltaA?.let { ctx.getString(R.string.delta_at, s.i("max_delta_mv"), it) } ?: "${s.i("max_delta_mv")} mV")
+                (s.deltaA?.let { com.vanaccess.bms.ui.Fmt.str(ctx, R.string.delta_at, s.i("max_delta_mv"), it) } ?: "${s.i("max_delta_mv")} mV")
         }
         if (!s.data.isNull("max_temp")) {
             if (charge) rows.sec(R.string.sec_battery)
@@ -548,7 +550,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         loadChart(chart, s)
 
         com.vanaccess.bms.ui.AppDialog.show(ctx,
-            kind(s).first + " " + ctx.getString(kind(s).second) + "  " + date(s.startMs),
+            kind(s).first + " " + ctx.getString(kind(s).second) + "  " + iso(date(s.startMs)),
             body = col, tall = true,
             buttons = listOf(
                 com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(android.R.string.ok), com.vanaccess.bms.ui.AppDialog.GREEN),
@@ -737,8 +739,8 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         com.vanaccess.bms.ui.AppDialog.show(ctx, ctx.getString(R.string.export_title),
             message = ctx.getString(R.string.export_csv) + "\n" + ctx.getString(R.string.export_gpx),
             buttons = listOf(
-                com.vanaccess.bms.ui.AppDialog.Btn("CSV", blue) { export(gpx = false) },
-                com.vanaccess.bms.ui.AppDialog.Btn("GPX", blue) { export(gpx = true) },
+                com.vanaccess.bms.ui.AppDialog.Btn("CSV", blue) { com.vanaccess.bms.lock.AppLock.guard(fragment.activity, com.vanaccess.bms.lock.AppLock.Guard.DATA) { export(gpx = false) } },
+                com.vanaccess.bms.ui.AppDialog.Btn("GPX", blue) { com.vanaccess.bms.lock.AppLock.guard(fragment.activity, com.vanaccess.bms.lock.AppLock.Guard.DATA) { export(gpx = true) } },
                 com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREY),
             ))
     }
@@ -821,7 +823,8 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 rows += R.string.rep_energy to line(f("%.0f Wh", sum.wh), f("%.2f kWh", sum.wh / 1000))
                 sum.whPerKm?.let { rows += R.string.rep_consumption to f("%.1f Wh/km", it) }
                 if (sum.regenWh >= 0.5) rows += R.string.regen_energy to line(f("%.0f Wh", sum.regenWh),
-                    com.vanaccess.bms.reports.RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) })
+                    com.vanaccess.bms.reports.RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) },
+                    sum.regenKm?.takeIf { it >= 0.05 }?.let { f("≈ %.1f km", it) })
                 rows.sec(R.string.sec_charge)
                 if (sum.charges > 0) rows += R.string.rep_charges to line(
                     ctx.resources.getQuantityString(R.plurals.day_charges, sum.charges, sum.charges),
@@ -834,6 +837,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 addRows(box, dropEmpty(rows))
                 box.addView(text(ctx.getString(if (p.hasEnergy && p.hasFuel) R.string.cons_at_their_prices else R.string.cons_set_prices), cGrey, 12f, false)
                     .apply { setPadding(0, (8 * dp).toInt(), 0, 0) })
+                if (mobile) tireNotes(box, outs, prefs.vehicle)
                 if (months.size > 1) {
                     box.addView(secTitle(ctx.getString(R.string.cons_months)))
                     addRowsText(box, months.map { m -> m.key to line(f("%.1f km", m.km), f("%.0f Wh", m.wh),
@@ -870,15 +874,15 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 box.removeAllViews()
                 // Health
                 val hCard = card(box, "🩺 " + ctx.getString(R.string.health_title))
-                health.bmsSohPct?.let { hCard.addView(text(ctx.getString(R.string.health_bms, it), Color.WHITE, 14f, true)) }
+                health.bmsSohPct?.let { hCard.addView(text(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.health_bms, it), Color.WHITE, 14f, true)) }
                 if (health.bmsReportsDesign && lim.designAh != null)
-                    hCard.addView(text(ctx.getString(R.string.health_bms_design, lim.designAh), cGrey, 12f, false))
+                    hCard.addView(text(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.health_bms_design, lim.designAh), cGrey, 12f, false))
                 // A finished capacity test is the most reliable measurement; else a qualifying charge
                 val testAh = capTest.resultAh?.takeIf { capTest.phase == com.vanaccess.bms.reports.CapacityTest.Phase.DONE }
                 val measuredAh = testAh ?: health.measuredAh
                 val designAh = lim.designAh
                 if (measuredAh != null && designAh != null) {
-                    hCard.addView(text(ctx.getString(R.string.health_measured, measuredAh,
+                    hCard.addView(text(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.health_measured, measuredAh,
                         (measuredAh / designAh * 100).toInt(), designAh), cGreen, 14f, true))
                 }
                 renderCapacityTest(hCard, capTest, lowCal)
@@ -887,7 +891,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 fCard.addView(row(ctx.getString(R.string.levels_cycles), cycles?.toString() ?: "—"))
                 if (cycles != null) com.vanaccess.bms.reports.Advisor.cyclesLeft(cycles,
                     com.vanaccess.bms.data.AppPreferences(ctx).ratedCycles, lim)?.let { (left, rated) ->
-                    fCard.addView(row(ctx.getString(R.string.cycles_left), ctx.getString(R.string.cycles_left_val, left, rated)))
+                    fCard.addView(row(ctx.getString(R.string.cycles_left), com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cycles_left_val, left, rated)))
                 }
                 fCard.addView(row(ctx.getString(R.string.levels_last_full), lastFull?.let { date(it.endMs) }
                     ?: ctx.getString(R.string.levels_never)))
@@ -901,10 +905,10 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                     sCard.addView(row(ctx.getString(R.string.stats_early), "${st.early}"))
                     st.avgDeltaMv?.let { sCard.addView(row(ctx.getString(R.string.stats_delta), "$it mV")) }
                     st.cutCell?.let { sCard.addView(row(ctx.getString(R.string.stats_cut_cell),
-                        ctx.getString(R.string.stats_cell_times, it, st.cutCellTimes, st.byProtection))) }
+                        com.vanaccess.bms.ui.Fmt.str(ctx, R.string.stats_cell_times, it, st.cutCellTimes, st.byProtection))) }
                     st.weakCell?.let { sCard.addView(row(ctx.getString(R.string.stats_weak_cell),
-                        ctx.getString(R.string.stats_cell_times, it, st.weakCellTimes, st.trips))) }
-                    st.avgEtaErrorMin?.let { sCard.addView(row(ctx.getString(R.string.stats_eta), ctx.getString(R.string.stats_min, it))) }
+                        com.vanaccess.bms.ui.Fmt.str(ctx, R.string.stats_cell_times, it, st.weakCellTimes, st.trips))) }
+                    st.avgEtaErrorMin?.let { sCard.addView(row(ctx.getString(R.string.stats_eta), com.vanaccess.bms.ui.Fmt.str(ctx, R.string.stats_min, it))) }
                 }
                 renderUsageCard(box, trips, repeats)
                 // SOC chart
@@ -952,10 +956,36 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
         }
         if (protectionRepeats >= 2) rec(com.vanaccess.bms.reports.Advisor.Rec(L.WARNING, "usage_protection_repeats",
             listOf(protectionRepeats, AT.chargerAdviceV(ctx) ?: 0.0)))
+        val vehicle = com.vanaccess.bms.data.AppPreferences(ctx).vehicle
+        if (vehicle.mobile) com.vanaccess.bms.reports.TripLearn.rising(trips)?.let { rec(risingRec(it)) }
         c.addView(text(ctx.getString(R.string.driving_tips_title), Color.WHITE, 13f, true)
             .apply { setPadding(0, (10 * dp).toInt(), 0, (2 * dp).toInt()) })
+        if (vehicle.mobile) tireText(vehicle)?.let { c.addView(text("• $it", Color.parseColor("#C9CFDD"), 13f, false)
+            .apply { setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt()) }) }
         ctx.resources.getStringArray(R.array.driving_tips).forEach { c.addView(text("• $it", Color.parseColor("#C9CFDD"), 13f, false)
             .apply { setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt()) }) }
+    }
+
+    private fun risingRec(r: com.vanaccess.bms.reports.TripLearn.Rise) = com.vanaccess.bms.reports.Advisor.Rec(L.WARNING,
+        "usage_rising", listOf(r.km, r.pct, r.recentWhKm, r.beforeWhKm))
+
+    /** Usual tyre pressure of this kind of vehicle, and why it matters; null where there are no tyres. */
+    private fun tireText(v: com.vanaccess.bms.data.VehicleProfile): String? {
+        val T = com.vanaccess.bms.reports.Tires
+        val u = T.usual(v.id) ?: return null
+        fun ltr(s: String) = com.vanaccess.bms.text.Bidi.ltr(s)
+        return com.vanaccess.bms.ui.Fmt.str(ctx, R.string.tires_usual, ctx.getString(v.labelRes), ltr(T.bar(u.frontLo, u.frontHi)), ltr(T.psi(u.frontLo, u.frontHi)),
+            ltr(T.bar(u.rearLo, u.rearHi)), ltr(T.psi(u.rearLo, u.rearHi))) + " " + ctx.getString(R.string.tires_why)
+    }
+
+    /** Under the consumption figures: consumption that went up, and the tyre pressure to check. */
+    private fun tireNotes(box: LinearLayout, trips: List<Session>, v: com.vanaccess.bms.data.VehicleProfile) {
+        val AT = com.vanaccess.bms.ui.AdviceText
+        val tires = tireText(v) ?: return
+        box.addView(secTitle(ctx.getString(R.string.tires_title)))
+        com.vanaccess.bms.reports.TripLearn.rising(trips)?.let { val r = risingRec(it)
+            box.addView(note(AT.icon(r.level) + " " + AT.text(ctx, r), AT.color(r.level))) }
+        box.addView(note(AT.icon(L.INFO) + " " + ctx.getString(R.string.degree_info) + " " + tires, AT.color(L.INFO)))
     }
 
     /** Guided capacity test: explanation, live step and start / cancel buttons. */
@@ -964,12 +994,12 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             .apply { setPadding(0, (12 * dp).toInt(), 0, (2 * dp).toInt()) })
         val minCell = com.vanaccess.bms.ble.BleService.cellVoltages.value?.minOrNull()
         val stepText = when (st.phase) {
-            P.DISCHARGE -> ctx.getString(R.string.captest_discharge, lowV, minCell?.let { f("%.3f V", it) } ?: "—")
+            P.DISCHARGE -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.captest_discharge, lowV, minCell?.let { f("%.3f V", it) } ?: "—")
             P.READY -> ctx.getString(R.string.captest_ready)
-            P.CHARGING -> ctx.getString(R.string.captest_charging, st.ah)
-            P.DONE -> ctx.getString(R.string.captest_done, st.resultAh ?: 0.0, date(st.finishedMs))
+            P.CHARGING -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.captest_charging, st.ah)
+            P.DONE -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.captest_done, st.resultAh ?: 0.0, iso(date(st.finishedMs)))
             P.FAILED -> ctx.getString(R.string.captest_failed)
-            P.IDLE -> ctx.getString(R.string.captest_desc, lowV)
+            P.IDLE -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.captest_desc, lowV)
         }
         card.addView(text(stepText, if (st.phase == P.FAILED) Color.parseColor("#F0544F") else cBlue, 13f, false))
         val running = st.phase in setOf(P.DISCHARGE, P.READY, P.CHARGING)
@@ -985,7 +1015,7 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
                 val svc = (fragment.activity as? com.vanaccess.bms.ui.MainActivity)?.getBleService() ?: return@setOnClickListener
                 if (running) { svc.cancelCapacityTest(); reload() }
                 else com.vanaccess.bms.ui.AppDialog.show(ctx, ctx.getString(R.string.captest_start_q),
-                    message = ctx.getString(R.string.captest_desc, lowV),
+                    message = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.captest_desc, lowV),
                     buttons = listOf(
                         com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.captest_start), com.vanaccess.bms.ui.AppDialog.GREEN) {
                             svc.startCapacityTest(); reload()

@@ -66,6 +66,8 @@ class BatteryScreen(
     private val historyAdapter = HistoryAdapter()
     private val reports = ReportsView(fragment, b)
     private var learned: Pair<Double, Double>? = null
+    /** False until this battery's trips were read: a vehicle default shown meanwhile would be a wrong range. */
+    private var learnedReady = false
     private var lastRange: com.vanaccess.bms.reports.RangeEstimator.Result? = null
 
     fun setup() {
@@ -155,7 +157,7 @@ class BatteryScreen(
     private fun setupBatterySwitcher() {
         val saved = prefs.savedBatteries
         val name = prefs.selectedDeviceName ?: ctx.getString(R.string.lbl_battery)
-        if (shownAddress != null && shownAddress != prefs.selectedDeviceAddress) reports.reload()
+        if (shownAddress != null && shownAddress != prefs.selectedDeviceAddress) { reports.reload(); refreshLearned() }
         shownAddress = prefs.selectedDeviceAddress
         if (saved.size < 2) { b.tvDeviceName.text = name; b.tvDeviceName.setOnClickListener(null); return }
         b.tvDeviceName.text = "$name  ⇅"
@@ -171,7 +173,7 @@ class BatteryScreen(
                     val heard = svc?.nearby?.get(sb.address)?.takeIf { now - it.first < 60_000L }
                     com.vanaccess.bms.text.Bidi.joinAll(listOf(sb.name,
                         com.vanaccess.bms.ble.drivers.BmsDrivers.byId(sb.protocol)?.displayName ?: sb.protocol.ifBlank { null },
-                        heard?.let { ctx.getString(R.string.battery_nearby, it.second) }))
+                        heard?.let { com.vanaccess.bms.ui.Fmt.str(ctx, R.string.battery_nearby, it.second) }))
                 },
                 checked = current,
                 onItem = { i ->
@@ -181,8 +183,7 @@ class BatteryScreen(
                         prefs.selectedDeviceAddress = sb.address; prefs.selectedDeviceName = sb.name
                     }
                     b.tvDeviceName.text = sb.name + "  ⇅"
-                    shownAddress = sb.address
-                    reports.reload()
+                    reports.reload()      // (the connection change that follows draws the rest)
                 },
                 buttons = listOf(com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREY)))
         }
@@ -255,8 +256,8 @@ class BatteryScreen(
         box.removeAllViews()
         val pick = notifPick?.also { p -> p.retainAll(items.map { it.key }.toSet()) }
         if (items.isEmpty()) notifPick = null
-        b.tvNotifsCount.text = if (pick != null) ctx.getString(R.string.notifs_selected, pick.size, items.size)
-            else ctx.getString(R.string.notifs_count, items.size)
+        b.tvNotifsCount.text = if (pick != null) com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_selected, pick.size, items.size)
+            else com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_count, items.size)
         b.btnNotifsAll.visibility = if (pick != null) View.VISIBLE else View.GONE
         b.btnNotifsAll.setOnClickListener {
             notifPick?.let { p -> if (p.size == items.size) p.clear() else p.addAll(items.map { it.key }) }; renderNotifs()
@@ -266,32 +267,33 @@ class BatteryScreen(
         b.btnNotifsSelect.setOnClickListener { notifPick = if (notifPick == null) mutableSetOf() else null; renderNotifs() }
         b.btnNotifsClear.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         if (pick != null) {
-            b.btnNotifsClear.text = ctx.getString(R.string.notifs_delete_n, pick.size)
+            b.btnNotifsClear.text = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_delete_n, pick.size)
             b.btnNotifsClear.isEnabled = pick.isNotEmpty()
             b.btnNotifsClear.setOnClickListener {
                 val chosen = pick.toSet()
                 AD.show(ctx, ctx.getString(R.string.notifs_delete_q),
-                    message = ctx.getString(R.string.notifs_delete_msg, chosen.size), buttons = listOf(
+                    message = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_delete_msg, chosen.size), buttons = listOf(
                         com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), AD.GREEN),
-                        com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.notifs_delete_n, chosen.size), AD.RED) {
-                            notifPick = null
-                            com.vanaccess.bms.data.NotifLog.remove(ctx, chosen) }))
+                        com.vanaccess.bms.ui.AppDialog.Btn(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_delete_n, chosen.size), AD.RED) {
+                            com.vanaccess.bms.lock.AppLock.guard(fragment.activity, com.vanaccess.bms.lock.AppLock.Guard.DELETE) {
+                                notifPick = null
+                                com.vanaccess.bms.data.NotifLog.remove(ctx, chosen) } }))
             }
         } else {
             b.btnNotifsClear.text = ctx.getString(R.string.notif_log_clear)
             b.btnNotifsClear.isEnabled = true
             b.btnNotifsClear.setOnClickListener {
                 AD.show(ctx, ctx.getString(R.string.notif_log_clear_q),
-                    message = ctx.getString(R.string.notif_log_clear_msg, items.size), buttons = listOf(
+                    message = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notif_log_clear_msg, items.size), buttons = listOf(
                         com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.btn_cancel), AD.GREEN),
                         com.vanaccess.bms.ui.AppDialog.Btn(ctx.getString(R.string.notif_log_clear), AD.RED) {
-                            com.vanaccess.bms.data.NotifLog.clear(ctx) }))
+                            com.vanaccess.bms.lock.AppLock.guard(fragment.activity, com.vanaccess.bms.lock.AppLock.Guard.DELETE) { com.vanaccess.bms.data.NotifLog.clear(ctx) } }))
             }
         }
         // Automatic clearing, also reachable from here (the same setting as in Settings › Alarms)
         fun autoLabel(days: Int) = if (days <= 0) ctx.getString(R.string.notifs_auto_off)
             else ctx.resources.getQuantityString(R.plurals.notifs_auto_days, days, days)
-        b.tvNotifsAuto.text = ctx.getString(R.string.notifs_auto, autoLabel(prefs.notifAutoClearDays)) + "  ▾"
+        b.tvNotifsAuto.text = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.notifs_auto, autoLabel(prefs.notifAutoClearDays)) + "  ▾"
         b.tvNotifsAuto.setOnClickListener {
             val all = com.vanaccess.bms.data.NotifLog.AUTO_DAYS
             AD.show(ctx, ctx.getString(R.string.notifs_auto_title), items = all.map { autoLabel(it) },
@@ -325,6 +327,7 @@ class BatteryScreen(
     private fun observe() {
         val owner = fragment.viewLifecycleOwner
         BleService.connectionState.observe(owner) { updateHeader(); setupBatterySwitcher() }
+        BleService.signalDbm.observe(owner) { updateHeader(); showSignal() }
         BleService.cellStats.observe(owner) { renderCellTrend(it) }
         // Central Live button in the bottom bar
         // Central button (Live) vs. Battery button (last sub-tab)
@@ -400,7 +403,8 @@ class BatteryScreen(
         // While the battery is out of reach, say how old the shown data is
         val age = BleService.lastDataMs.takeIf { !connected && it > 0 }?.let { lastUpdateText(it) }
         b.tvConnLine.textDirection = com.vanaccess.bms.ui.Fmt.dir(ctx)
-        b.tvConnLine.text = "● " + com.vanaccess.bms.text.Bidi.join(ctx.getString(txt), driver, age)
+        val signal = BleService.signalDbm.value?.takeIf { connected }?.let { "$it dBm" }
+        b.tvConnLine.text = "● " + com.vanaccess.bms.text.Bidi.join(ctx.getString(txt), driver, signal, age)
         b.tvConnLine.setTextColor(col)
         // Stale data is dimmed until live readings resume
         b.liveContent.alpha = if (connected || BleService.lastDataMs == 0L) 1f else 0.55f
@@ -412,11 +416,11 @@ class BatteryScreen(
         val min = ((System.currentTimeMillis() - ms) / 60_000L).coerceAtLeast(0)
         val ago = when {
             min < 1 -> ctx.getString(R.string.ago_now)
-            min < 60 -> ctx.getString(R.string.ago_min, min.toInt())
-            min < 48 * 60 -> ctx.getString(R.string.ago_hours, (min / 60).toInt())
-            else -> ctx.getString(R.string.ago_days, (min / 1440).toInt())
+            min < 60 -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.ago_min, min.toInt())
+            min < 48 * 60 -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.ago_hours, (min / 60).toInt())
+            else -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.ago_days, (min / 1440).toInt())
         }
-        return ctx.getString(R.string.last_update, ago)
+        return com.vanaccess.bms.ui.Fmt.str(ctx, R.string.last_update, ago)
     }
 
     // A handler of its own: the view is already detached when the fragment's view is destroyed, and
@@ -471,15 +475,15 @@ class BatteryScreen(
         b.tvTimeLeft.text = when {
             // Last minutes before the protection cuts the charge
             chargeEta?.kind == com.vanaccess.bms.reports.ChargePredictor.Kind.CUT_SOON ->
-                if (chargeEta.hours < 2 / 60.0) ctx.getString(R.string.eta_cut_now, chargeEta.cell)
-                else ctx.getString(R.string.eta_cut_soon, Math.ceil(chargeEta.hours * 60).toInt(), chargeEta.cell)
+                if (chargeEta.hours < 2 / 60.0) com.vanaccess.bms.ui.Fmt.str(ctx, R.string.eta_cut_now, chargeEta.cell)
+                else com.vanaccess.bms.ui.Fmt.str(ctx, R.string.eta_cut_soon, Math.ceil(chargeEta.hours * 60).toInt(), chargeEta.cell)
             // Charging: time to the next level (the limit set, then 80 %, 90 %) and to the end
             chargeEta != null -> listOfNotNull(
-                chargeEta.step?.let { st -> chargeEta.stepH?.let { ctx.getString(R.string.eta_step, st, dur(it)) } },
+                chargeEta.step?.let { st -> chargeEta.stepH?.let { com.vanaccess.bms.ui.Fmt.str(ctx, R.string.eta_step, st, dur(it)) } },
                 if (chargeEta.kind == com.vanaccess.bms.reports.ChargePredictor.Kind.CUT)
                     (if (chargeEta.hours < 3 / 60.0) ctx.getString(R.string.eta_end_soon)
-                     else ctx.getString(R.string.eta_end, dur(chargeEta.hours)))
-                else ctx.getString(R.string.eta_100, dur(chargeEta.hours))).let { com.vanaccess.bms.text.Bidi.joinAll(it) }
+                     else com.vanaccess.bms.ui.Fmt.str(ctx, R.string.eta_end, dur(chargeEta.hours)))
+                else com.vanaccess.bms.ui.Fmt.str(ctx, R.string.eta_100, dur(chargeEta.hours))).let { com.vanaccess.bms.text.Bidi.joinAll(it) }
             else -> hours?.takeIf { it in 0.0..500.0 }?.let { h ->
                 ctx.getString(if (charging) R.string.time_to_full else R.string.time_to_empty, dur(h))
             } ?: ""
@@ -506,7 +510,7 @@ class BatteryScreen(
         }
         row(b.rowsCapacity, ctx.getString(R.string.cap_cycles), "${info.cycleCount}")
         com.vanaccess.bms.reports.Advisor.cyclesLeft(info.cycleCount, prefs.ratedCycles, limits)?.let { (left, rated) ->
-            row(b.rowsCapacity, ctx.getString(R.string.cycles_left), ctx.getString(R.string.cycles_left_val, left, rated))
+            row(b.rowsCapacity, ctx.getString(R.string.cycles_left), com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cycles_left_val, left, rated))
         }
         info.sohReported?.let { row(b.rowsCapacity, ctx.getString(R.string.cap_soh), "$it%") }
 
@@ -514,10 +518,10 @@ class BatteryScreen(
         b.gridTemps.removeAllViews()
         val mos = info.mosTemperatures
         info.temperatures.forEachIndexed { i, t ->
-            addTile(b.gridTemps, ctx.getString(R.string.t_cell, i + 1), temp(t), tempColor(t), small = true)
+            addTile(b.gridTemps, com.vanaccess.bms.ui.Fmt.str(ctx, R.string.t_cell, i + 1), temp(t), tempColor(t), small = true)
         }
         mos.forEachIndexed { i, t ->
-            addTile(b.gridTemps, ctx.getString(R.string.t_mos, i + 1), temp(t), tempColor(t), small = true)
+            addTile(b.gridTemps, com.vanaccess.bms.ui.Fmt.str(ctx, R.string.t_mos, i + 1), temp(t), tempColor(t), small = true)
         }
 
         // Status pills
@@ -587,7 +591,7 @@ class BatteryScreen(
         if (!v.mobile) return
         val cells = prefs.bmsCellCount.takeIf { it > 0 } ?: lastCells.size
         val remainAh = if (info.remainCapacity > 0) info.remainCapacity else info.soc / 100.0 * info.fullCapacity
-        val r = com.vanaccess.bms.reports.RangeEstimator.estimate(
+        val r = if (!learnedReady && prefs.consumptionWhKm <= 0) null else com.vanaccess.bms.reports.RangeEstimator.estimate(
             remainAh, info.fullCapacity, info.packVoltage, cells, com.vanaccess.bms.reports.BatteryModel.nominalCell(prefs.chemistry),
             prefs.consumptionWhKm.toDouble(), learned, v.defaultWhPerKm, info.temperatures.minOrNull())
         lastRange = r
@@ -603,7 +607,7 @@ class BatteryScreen(
         val msg = if (r == null) ctx.getString(R.string.range_info_none) else {
             val basis = when (r.basis) {
                 com.vanaccess.bms.reports.RangeEstimator.Basis.USER -> ctx.getString(R.string.range_basis_user)
-                com.vanaccess.bms.reports.RangeEstimator.Basis.LEARNED -> ctx.getString(R.string.range_basis_learned_km, r.learnedKm)
+                com.vanaccess.bms.reports.RangeEstimator.Basis.LEARNED -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.range_basis_learned_km, r.learnedKm)
                 com.vanaccess.bms.reports.RangeEstimator.Basis.DEFAULT -> ctx.getString(R.string.range_basis_type,
                     ctx.getString(prefs.vehicle.labelRes), com.vanaccess.bms.reports.RangeEstimator.MIN_LEARN_KM)
             }
@@ -612,15 +616,22 @@ class BatteryScreen(
                 r.usableWh, r.whPerKm, basis, r.km)
         }
         val cold = r?.takeIf { it.tempFactor < 0.999 && it.tempC != null }
-            ?.let { ctx.getString(R.string.range_cold, it.tempC, (it.tempFactor * 100).toInt()) } ?: ""
+            ?.let { com.vanaccess.bms.ui.Fmt.str(ctx, R.string.range_cold, it.tempC, (it.tempFactor * 100).toInt()) } ?: ""
         com.vanaccess.bms.ui.AppDialog.info(ctx, ctx.getString(R.string.range_info_title), msg + cold)
     }
 
     private fun refreshLearned() {
         val ctx0 = ctx
+        val addr = prefs.selectedDeviceAddress
+        learned = prefs.learnedUse; learnedReady = learned != null
         kotlin.concurrent.thread {
-            val l = com.vanaccess.bms.reports.ReportStore.get(ctx0).learnedConsumption(prefs.selectedDeviceAddress)
-            fragment.activity?.runOnUiThread { learned = l }
+            val l = com.vanaccess.bms.reports.ReportStore.get(ctx0).learnedConsumption(addr)
+            fragment.activity?.runOnUiThread {
+                if (fragment.view == null || addr != prefs.selectedDeviceAddress) return@runOnUiThread
+                learned = l; learnedReady = true; prefs.learnedUse = l
+                // Out of reach no new reading comes to correct the range: draw it again now
+                lastInfo?.let { renderVehicleTiles(it) }
+            }
         }
     }
 
@@ -638,7 +649,7 @@ class BatteryScreen(
         val time = java.text.SimpleDateFormat("HH:mm", Locale.US)
         val (txt, col) = when {
             trip == null && chg == null && R0.standbyLive.value != null -> R0.standbyLive.value!!.let { sb ->
-                ctx.getString(R.string.standby_live, time.format(java.util.Date(sb.sinceMs)), "\u2066" + fmt("%.1f A", sb.amps) + "\u2069") } to cOrange
+                com.vanaccess.bms.ui.Fmt.str(ctx, R.string.standby_live, time.format(java.util.Date(sb.sinceMs)), "\u2066" + fmt("%.1f A", sb.amps) + "\u2069") } to cOrange
             trip != null -> ctx.getString(R.string.live_trip,
                 "\u2066" + fmt("%.2f km", trip.distanceKm) + "\u2069", trip.wh) +
                 (if (trip.regenWh >= 0.5) com.vanaccess.bms.text.Bidi.SEP + "♻ \u2066" + fmt("%.1f Wh", trip.regenWh) + "\u2069" else "") to cBlue
@@ -690,7 +701,7 @@ class BatteryScreen(
         addTile(b.gridCellSummary, ctx.getString(R.string.cell_delta), "$delta mV",
             deltaColor(delta))
 
-        b.tvCellsTitle.text = ctx.getString(R.string.cells_count, cells.size)
+        b.tvCellsTitle.text = com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cells_count, cells.size)
         val bal = lastInfo?.balanceBits ?: 0L
         b.gridCells.removeAllViews()
         cells.forEachIndexed { i, v ->
@@ -723,15 +734,15 @@ class BatteryScreen(
             line(ctx.getString(title), cGrey, true, 6)
             if (l.isEmpty()) line(ctx.getString(R.string.cell_trend_none), cGrey)
             l.forEach { w ->
-                line(com.vanaccess.bms.text.Bidi.join(ctx.getString(R.string.cell_trend_mv, w.cell, w.mv),
-                    w.lowestPct?.let { ctx.getString(R.string.cell_trend_pct, it) }),
+                line(com.vanaccess.bms.text.Bidi.join(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_trend_mv, w.cell, w.mv),
+                    w.lowestPct?.let { com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_trend_pct, it) }),
                     if (w.cell == marked) cOrange else Color.WHITE, w.cell == marked)
             }
         }
         rows(R.string.cell_trend_under_load, r.load, r.loadCell)
         rows(R.string.cell_trend_at_rest, r.rest, r.restCell)
         val trips = tripCell
-        trips?.cell?.let { line(ctx.getString(R.string.cell_trend_trips, it, trips.times, trips.of), Color.WHITE, false, 8) }
+        trips?.cell?.let { line(com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_trend_trips, it, trips.times, trips.of), Color.WHITE, false, 8) }
 
         // The verdict: how serious, on what facts, and what to do
         val lim = com.vanaccess.bms.ui.AdviceText.limits(ctx)
@@ -751,20 +762,20 @@ class BatteryScreen(
                 setStroke((1 * dp).toInt(), color)
             }
         }
-        card.addView(label(ctx.getString(head) + (v.cell?.let { " — " + ctx.getString(R.string.verdict_cell, it) } ?: ""), color, 15f, bold = true))
+        card.addView(label(ctx.getString(head) + (v.cell?.let { " — " + com.vanaccess.bms.ui.Fmt.str(ctx, R.string.verdict_cell, it) } ?: ""), color, 15f, bold = true))
         v.why.forEach { w ->
             val t = when (w) {
                 CellWhy.LOAD_SMALL -> ctx.getString(R.string.why_load_small)
                 CellWhy.LOAD_LARGE -> ctx.getString(R.string.why_load_large)
-                CellWhy.LOAD_HUGE -> ctx.getString(R.string.why_load_huge, prefs.alarmDeltaLoadMv)
+                CellWhy.LOAD_HUGE -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_load_huge, prefs.alarmDeltaLoadMv)
                 CellWhy.REST_FINE -> ctx.getString(R.string.why_rest_fine)
-                CellWhy.REST_SLIGHT -> ctx.getString(R.string.why_rest_slight, -(v.restSlightMv ?: 0.0))
+                CellWhy.REST_SLIGHT -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_rest_slight, -(v.restSlightMv ?: 0.0))
                 CellWhy.REST_LOW -> ctx.getString(R.string.why_rest_low)
                 CellWhy.REST_FAR -> ctx.getString(R.string.why_rest_far)
-                CellWhy.PEAK_OVER_ALARM -> trips?.peakA?.let { a -> ctx.getString(R.string.why_peak, trips.peakMv, a, prefs.alarmDeltaLoadMv) }
-                    ?: ctx.getString(R.string.why_peak_mv, trips?.peakMv ?: 0, prefs.alarmDeltaLoadMv)
-                CellWhy.MARGIN_OK -> ctx.getString(R.string.why_margin_ok, trips?.minV ?: 0.0, (lim.cellUvMv ?: 0) / 1000.0)
-                CellWhy.MARGIN_THIN -> ctx.getString(R.string.why_margin_thin, trips?.minV ?: 0.0, (lim.cellUvMv ?: 0) / 1000.0)
+                CellWhy.PEAK_OVER_ALARM -> trips?.peakA?.let { a -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_peak, trips.peakMv, a, prefs.alarmDeltaLoadMv) }
+                    ?: com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_peak_mv, trips?.peakMv ?: 0, prefs.alarmDeltaLoadMv)
+                CellWhy.MARGIN_OK -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_margin_ok, trips?.minV ?: 0.0, (lim.cellUvMv ?: 0) / 1000.0)
+                CellWhy.MARGIN_THIN -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.why_margin_thin, trips?.minV ?: 0.0, (lim.cellUvMv ?: 0) / 1000.0)
             }
             card.addView(label("• $t", Color.WHITE, 13f).apply { setPadding(0, (3 * dp).toInt(), 0, 0) })
         }
@@ -831,6 +842,18 @@ class BatteryScreen(
 
     // ── Info + params ────────────────────────────────────────────────────────
 
+    private var signalValue: TextView? = null
+
+    /** "-62 dBm • good": only while connected. */
+    private fun showSignal() {
+        val v = signalValue ?: return
+        val dbm = BleService.signalDbm.value?.takeIf { BleService.connectionState.value == BleService.ConnectionState.CONNECTED }
+        if (dbm == null) { v.text = "—"; v.setTextColor(Color.WHITE); return }
+        val (word, color) = com.vanaccess.bms.ui.Fmt.signal(dbm)
+        v.text = com.vanaccess.bms.text.Bidi.join("$dbm dBm", ctx.getString(word))
+        v.setTextColor(Color.parseColor(color))
+    }
+
     private fun renderInfo() {
         val box = b.boxInfo
         box.removeAllViews()
@@ -852,6 +875,8 @@ class BatteryScreen(
 
         val dev = card(box, ctx.getString(R.string.info_device))
         rows.forEach { (k, v) -> row(dev, ctx.getString(k), v, selectable = true) }
+        signalValue = row(dev, ctx.getString(R.string.info_signal), "—")
+        showSignal()
 
         val features = BleService.activeFeatures.value ?: emptySet()
         if (Feature.PARAMS in features) {
@@ -901,11 +926,11 @@ class BatteryScreen(
             java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(java.util.Date(it.savedMs))
         }
         b.tvHistoryStatus.text = when {
-            loading -> ctx.getString(R.string.history_loading, live?.size ?: 0)
+            loading -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.history_loading, live?.size ?: 0)
             list == null -> ctx.getString(R.string.history_hint)
             list.isEmpty() -> ctx.getString(R.string.history_empty)
-            live == null && savedAt != null -> ctx.getString(R.string.history_cached, list.size, "\u2066$savedAt\u2069")
-            else -> ctx.getString(R.string.history_done, list.size)
+            live == null && savedAt != null -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.history_cached, list.size, "\u2066$savedAt\u2069")
+            else -> com.vanaccess.bms.ui.Fmt.str(ctx, R.string.history_done, list.size)
         }
         // Newest first by the record's own timestamp (the BMS order is not guaranteed);
         // "yyyy-MM-dd HH:mm:ss" sorts correctly as text, and 2000-01-01 records sink to the bottom.
@@ -944,7 +969,7 @@ class BatteryScreen(
                 h.box.addView(label("⚠ " + L10n.t(ctx, e), col, 14f, bold = true))
             }
             if (states.isNotEmpty()) h.box.addView(label(
-                ctx.getString(R.string.history_state, com.vanaccess.bms.text.Bidi.joinAll(states.map { L10n.t(ctx, it) })), cBlue, 12f))
+                com.vanaccess.bms.ui.Fmt.str(ctx, R.string.history_state, com.vanaccess.bms.text.Bidi.joinAll(states.map { L10n.t(ctx, it) })), cBlue, 12f))
             // Isolate the LTR "82.45 V • 100%" so RTL layout does not reorder it
             if (r.extra.isNotBlank()) h.box.addView(label(com.vanaccess.bms.text.Bidi.value(r.extra), cGrey, 12f))
         }
@@ -1072,12 +1097,13 @@ class BatteryScreen(
     }
 
     /** Label on the start side, value on the end side (works in RTL and LTR). */
-    private fun row(parent: LinearLayout, k: String, v: String, selectable: Boolean = false) {
+    private fun row(parent: LinearLayout, k: String, v: String, selectable: Boolean = false): TextView {
+        val value = label(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 14f, bold = true).apply {
+            // each part whole, the parts in the interface's order (core Bidi)
+            setTextIsSelectable(selectable)
+        }
         // Side by side only when both fit whole, else the value under the label (measured)
-        parent.addView(LabelValueRow(ctx, label(k, cGrey, 13f),
-            label(com.vanaccess.bms.text.Bidi.value(v), Color.WHITE, 14f, bold = true).apply {
-                // each part whole, the parts in the interface's order (core Bidi)
-                setTextIsSelectable(selectable)
-            }).apply { setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt()) })
+        parent.addView(LabelValueRow(ctx, label(k, cGrey, 13f), value).apply { setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt()) })
+        return value
     }
 }

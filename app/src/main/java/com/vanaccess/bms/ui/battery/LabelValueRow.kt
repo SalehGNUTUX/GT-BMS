@@ -35,7 +35,9 @@ class LabelValueRow(ctx: Context, private val label: View, private val value: Vi
         }
         val h = if (stacked) {
             align(Gravity.START)
-            label.measure(at(w), free); value.measure(at(w), free)
+            label.measure(at(w), free)
+            // The whole width, not "as wide as the text": that width can come out short (see above)
+            value.measure(MeasureSpec.makeMeasureSpec(maxOf(0, w), MeasureSpec.EXACTLY), free)
             label.measuredHeight + value.measuredHeight
         } else maxOf(label.measuredHeight, value.measuredHeight)
         setMeasuredDimension(MeasureSpec.getSize(widthSpec), h + paddingTop + paddingBottom)

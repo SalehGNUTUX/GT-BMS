@@ -34,7 +34,7 @@
     <string name="no_alerts">✓ لا توجد تنبيهات</string>
     <string name="time_to_full">يمتلئ خلال ≈ %1$s</string>
     <string name="time_to_empty">ينفد خلال ≈ %1$s</string>
-    <string name="dur_hm">%1$d س %2$02d د</string>
+    <string name="dur_hm">%1$d \"س\" %2$02d \"د\"</string>
     <string name="cell_max">أعلى خلية</string>
     <string name="cell_min">أدنى خلية</string>
     <string name="cell_avg">المتوسط</string>

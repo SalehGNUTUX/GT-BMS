@@ -31,10 +31,16 @@ object Bidi {
             t.isEmpty() -> t
             t[0] in LRI..FSI -> t
             // a part never breaks across lines: "0.52 km" stays whole
-            hasRtl(t) -> "$FSI${t.replace(' ', '\u00A0')}$PDI"
-            else -> ltr(t.replace(' ', '\u00A0'))
+            hasRtl(t) -> "$FSI${glue(t)}$PDI"
+            else -> ltr(glue(t))
         }
     }
+
+    private const val LONG = 32
+    private val BY_DIGIT = Regex("(?<=\\d) | (?=\\d)")
+
+    /** A sentence cannot fit one line: it breaks between words, only a number stays with its neighbours. */
+    private fun glue(t: String) = if (t.length <= LONG) t.replace(' ', '\u00A0') else t.replace(BY_DIGIT, "\u00A0")
 
     /** A value made of parts joined by " • ": each part whole, in the interface's order. */
     fun value(s: String): String = s.split(SPLIT).filter { it.isNotBlank() }.joinToString(SEP) { part(it) }

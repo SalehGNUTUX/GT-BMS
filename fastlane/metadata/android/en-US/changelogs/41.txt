@@ -1,0 +1,1 @@
+2.2: Protection: lock the app and chosen operations with a password, pattern or fingerprint. The expected range no longer changes when the battery goes out of reach. Tyre pressure advice, and a notice when consumption rises. Recovered kilometres, signal strength, and charge report values no longer cut.

@@ -102,7 +102,14 @@ internal fun LiveScreen(st: Monitor.State, monitor: Monitor) {
         val version by monitor.reportsVersion.collectAsState()
         val whKm = remember(version) { runCatching { com.vanaccess.bms.reports.TripLearn.consumption(monitor.store.list(200).filter { it.type == com.vanaccess.bms.reports.Session.TYPE_TRIP }.take(20))?.first }.getOrNull() }
         if (whKm != null && whKm > 0 || st.cells.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (whKm != null && whKm > 0) Metric(Res.s("m_range"), f("≈ %.0f km", b.remainCapacity * b.packVoltage / whKm), Palette.green, Modifier.weight(1f))
+            if (whKm != null && whKm > 0) {
+                // The phone's own estimate (reserve kept back, nominal voltage, cold): the same range on both
+                val lim = monitor.settings.limits
+                val r = com.vanaccess.bms.reports.RangeEstimator.estimate(b.remainCapacity, b.fullCapacity, b.packVoltage, lim.cells ?: st.cells.size,
+                    com.vanaccess.bms.reports.BatteryModel.nominalCell(lim.cellOvMv?.let { com.vanaccess.bms.reports.BatteryModel.chemistryOf(it) }),
+                    whKm, null, 0.0, b.temperatures.minOrNull())
+                if (r != null) Metric(Res.s("m_range"), f("≈ %.0f km", r.km), Palette.green, Modifier.weight(1f))
+            }
             if (st.cells.isNotEmpty()) Card(Modifier.weight(3f)) { CellsStrip(st.cells, b.balanceBits) }
         }
         ChargeCard(st, monitor)

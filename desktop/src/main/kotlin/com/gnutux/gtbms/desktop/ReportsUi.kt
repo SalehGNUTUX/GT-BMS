@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vanaccess.bms.reports.Advisor
 import com.vanaccess.bms.reports.Consumption
 import com.vanaccess.bms.reports.DayReport
 import com.vanaccess.bms.reports.EnergyCost
@@ -288,7 +289,8 @@ private fun ConsumptionPage(all: List<Session>, monitor: Monitor) {
         if (sum.km > 0) rows += Res.s("rep_distance") to f("%.1f km", sum.km)
         rows += Res.s("rep_energy") to line(f("%.0f Wh", sum.wh), f("%.2f kWh", sum.wh / 1000))
         sum.whPerKm?.let { rows += Res.s("rep_consumption") to f("%.1f Wh/km", it) }
-        if (sum.regenWh >= 0.5) rows += Res.s("regen_energy") to line(f("%.0f Wh", sum.regenWh), RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) })
+        if (sum.regenWh >= 0.5) rows += Res.s("regen_energy") to line(f("%.0f Wh", sum.regenWh), RegenMeter.sharePct(sum.regenWh, sum.wh)?.let { f("%.1f%%", it) },
+            sum.regenKm?.takeIf { it >= 0.05 }?.let { f("≈ %.1f km", it) })
         rows += Res.s("sec_charge") to SEC
         if (sum.charges > 0) rows += Res.s("rep_charges") to line(Res.plural("day_charges", sum.charges), f("%.1f Ah", sum.chargedAh), f("%.0f Wh", sum.chargedWh))
         rows += Res.s("sec_cost") to SEC
@@ -298,6 +300,11 @@ private fun ConsumptionPage(all: List<Session>, monitor: Monitor) {
         sum.saved?.let { rows += Res.s("cons_saved") to f("%.2f %s", it, cur) }
         Rows(dropEmpty(rows))
         Text(if (p.hasEnergy && p.hasFuel) Res.s("cons_at_their_prices") else Tr["consSetPrices"], color = Palette.grey, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        val notes = listOfNotNull(com.vanaccess.bms.reports.TripLearn.rising(trips)?.let { Res.advice(Advisor.Rec(Advisor.Level.WARNING, "usage_rising",
+            listOf(it.km, it.pct, it.recentWhKm, it.beforeWhKm))) to Palette.orange }, Res.s("tires_why").takeIf { trips.isNotEmpty() }?.let { it to Palette.blue })
+        if (notes.isNotEmpty()) Text(Res.s("tires_title"), color = Palette.blue, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+        notes.forEach { (t, c) -> Text(t, color = c, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            .background(c.copy(alpha = 0.12f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) }
         val months = Consumption.months(trips, set::pricesAt)
         if (months.size > 1) {
             Text(Res.s("cons_months"), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))

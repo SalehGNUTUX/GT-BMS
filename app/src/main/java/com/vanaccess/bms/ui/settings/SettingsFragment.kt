@@ -29,6 +29,8 @@ import com.vanaccess.bms.data.AppPreferences
 import com.vanaccess.bms.data.Share
 import com.vanaccess.bms.databinding.FragmentSettingsBinding
 import com.vanaccess.bms.ui.MainActivity
+import com.vanaccess.bms.lock.AppLock
+import com.vanaccess.bms.lock.AppLock.Guard
 import org.json.JSONObject
 
 class SettingsFragment : Fragment() {
@@ -138,7 +140,7 @@ class SettingsFragment : Fragment() {
 
     private fun setupDeviceList() {
         deviceAdapter = DeviceListAdapter { device ->
-            showRoleDialog(device)
+            guard(Guard.ADD) { showRoleDialog(device) }
         }
         binding.rvDevices.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -156,7 +158,7 @@ class SettingsFragment : Fragment() {
             com.vanaccess.bms.ui.AppDialog.show(requireContext(), getString(R.string.protocol_choose),
                 items = entries.map { it.second }, checked = current, onItem = { which ->
                     val id = entries[which].first
-                    if (id != prefs.bmsProtocol) {
+                    if (id != prefs.bmsProtocol) guard(Guard.LINK) {
                         prefs.bmsProtocol = id
                         prefs.batteryType = if (id == BmsDrivers.AUTO) null else id
                         prefs.batteryTypeAddress = null
@@ -188,7 +190,7 @@ class SettingsFragment : Fragment() {
 
     // ── Section tiles ───────────────────────────────────────────────────────
 
-    private val SECTION_COLORS = mapOf("devices" to "#2ECC71", "vehicle" to "#2196F3", "alarms" to "#F5A623", "charger" to "#FF7043", "prefs" to "#9C8CFF", "updates" to "#26C6DA", "share" to "#EC407A", "backup" to "#4FC3F7", "computer" to "#7CB342", "about" to "#90A4AE")
+    private val SECTION_COLORS = mapOf("devices" to "#2ECC71", "vehicle" to "#2196F3", "alarms" to "#F5A623", "charger" to "#FF7043", "prefs" to "#9C8CFF", "updates" to "#26C6DA", "share" to "#EC407A", "security" to "#E53935", "backup" to "#4FC3F7", "computer" to "#7CB342", "about" to "#90A4AE")
 
     private data class Section(val key: String, val icon: Int, val title: Int, val sub: Int, val cards: List<View>)
 
@@ -212,6 +214,7 @@ class SettingsFragment : Fragment() {
               else emptyArray()),
             Section("share", R.drawable.ic_sec_share, R.string.sec_share, R.string.sec_share_sub, listOf(binding.cardShare)),
             Section("computer", R.drawable.ic_sec_computer, R.string.sec_computer, R.string.sec_computer_sub, listOf(binding.cardComputer)),
+            Section("security", R.drawable.ic_sec_security, R.string.sec_security, R.string.sec_security_sub, listOf(binding.cardSecurity)),
             Section("backup", R.drawable.ic_sec_backup, R.string.sec_backup, R.string.sec_backup_sub, listOf(binding.cardBackup)),
             Section("about", R.drawable.ic_sec_about, R.string.sec_about, R.string.sec_about_sub, listOf(binding.cardAbout, binding.cardDev)),
         )
@@ -226,7 +229,7 @@ class SettingsFragment : Fragment() {
                 strokeWidth = 0
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { showSection(sec.key) }
+                setOnClickListener { enterSection(sec.key) }
             }
             val col = android.widget.LinearLayout(requireContext()).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
@@ -271,11 +274,33 @@ class SettingsFragment : Fragment() {
                 }
             })
         val main = activity as? MainActivity
-        showSection(if (main?.scrollToUpdates == true) "updates".also { main.scrollToUpdates = false } else openSection)
+        showSection(if (main?.scrollToUpdates == true) "updates".also { main.scrollToUpdates = false } else openSection.takeIf { mayStay(it) })
+    }
+
+    private fun guard(g: Guard, action: () -> Unit) = AppLock.guard(activity, g) { if (_binding != null) action() }
+
+    private fun isProtected(key: String?) = when (key) {
+        "security" -> AppLock.on(requireContext())
+        "vehicle", "alarms", "charger", "prefs" -> AppLock.guards(requireContext(), Guard.SETTINGS)
+        else -> false
+    }
+
+    /** A protected section stays open only shortly after the right answer. */
+    private fun mayStay(key: String?) = !isProtected(key) || AppLock.inGrace()
+
+    private fun enterSection(key: String) {
+        if (key == "security") AppLock.ask(requireActivity()) { showSection(key) }
+        else if (isProtected(key)) guard(Guard.SETTINGS) { showSection(key) } else showSection(key)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (_binding != null && openSection != null && !mayStay(openSection)) showSection(null)
     }
 
     private fun showSection(key: String?) {
         if (_binding == null) return
+        if (key == "security") renderSecurity()
         if (key == "charger") renderCharger()
         openSection = key
         val sec = sections.firstOrNull { it.key == key }
@@ -291,6 +316,7 @@ class SettingsFragment : Fragment() {
 
     override fun onPause() {
         super.onPause()
+        if (_binding != null && binding.btnSectionBack.visibility == View.VISIBLE && isProtected(openSection)) AppLock.passed()
         _binding?.let { restoreSection = openSection; restoreScroll = it.settingsScroll.scrollY }
     }
 
@@ -558,7 +584,7 @@ class SettingsFragment : Fragment() {
             st.peer?.let { text("✓ " + getString(R.string.pc_peer, it), 13f, "#43D17A", bold = true) }
             button(getString(R.string.pc_sync_close)) { svc?.closeSync() }
         } else button(getString(R.string.pc_sync_open)) {
-            if (svc != null) svc.openSync() else Toast.makeText(ctx, R.string.pc_no_service, Toast.LENGTH_SHORT).show()
+            if (svc != null) guard(Guard.DATA) { svc.openSync() } else Toast.makeText(ctx, R.string.pc_no_service, Toast.LENGTH_SHORT).show()
         }
 
         text(getString(R.string.pc_yield_title), 16f, "#FFFFFF", bold = true, top = 18)
@@ -572,16 +598,89 @@ class SettingsFragment : Fragment() {
             val mins = intArrayOf(30, 60, 120, 240)
             com.vanaccess.bms.ui.AppDialog.show(ctx, getString(R.string.pc_yield_title),
                 items = mins.map { if (it < 60) getString(R.string.stats_min, it) else resources.getQuantityString(R.plurals.pc_hours, it / 60, it / 60) },
-                onItem = { i -> svc?.yieldLink(mins[i]) })
+                onItem = { i -> guard(Guard.LINK) { svc?.yieldLink(mins[i]) } })
         }
 
         // Another phone: one sends, the other receives (two buttons, so it is clear which way)
         text(getString(R.string.share_title), 16f, "#FFFFFF", bold = true, top = 18)
         text(getString(R.string.share_desc), 12f, "#9BA3B8")
         if (st == null) button(getString(R.string.share_send)) {
-            if (svc != null) svc.openSync() else Toast.makeText(ctx, R.string.pc_no_service, Toast.LENGTH_SHORT).show()
+            if (svc != null) guard(Guard.DATA) { svc.openSync() } else Toast.makeText(ctx, R.string.pc_no_service, Toast.LENGTH_SHORT).show()
         } else text(getString(R.string.share_sending), 13f, "#7CB342", bold = true, top = 6)
-        button(getString(R.string.share_receive)) { PhoneShare.receive(ctx) { } }
+        button(getString(R.string.share_receive)) { guard(Guard.DATA) { PhoneShare.receive(ctx) { } } }
+    }
+
+    // ── Protection ──────────────────────────────────────────────────────────
+
+    private fun renderSecurity() {
+        val box = _binding?.boxSecurity ?: return
+        val act = requireActivity(); val ctx = requireContext(); val dp = resources.displayMetrics.density
+        box.removeAllViews()
+        fun text(t: String, size: Float, color: String, bold: Boolean = false, top: Int = 4) = box.addView(android.widget.TextView(ctx).apply {
+            text = t; textSize = size; setTextColor(Color.parseColor(color)); setPadding(0, (top * dp).toInt(), 0, 0)
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        fun button(t: String, onClick: () -> Unit) = com.google.android.material.button.MaterialButton(ctx).apply { text = t; setOnClickListener { onClick() } }
+            .also { box.addView(it, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = (6 * dp).toInt() }) }
+        fun switch(title: Int, sub: Int, value: Boolean, onChange: (Boolean) -> Unit) {
+            box.addView(com.google.android.material.materialswitch.MaterialSwitch(ctx).apply {
+                setText(title); textSize = 15f; setTextColor(Color.WHITE); isChecked = value
+                setPadding(0, (8 * dp).toInt(), 0, 0)
+                setOnCheckedChangeListener { _, c -> onChange(c) }
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            text(getString(sub), 12f, "#9BA3B8", top = 0)
+        }
+        fun create(kind: String) = com.vanaccess.bms.lock.LockPad.create(act, kind) {
+            if (_binding == null) return@create
+            com.vanaccess.bms.lock.applyPrivacy(act)
+            Toast.makeText(ctx, R.string.lock_saved, Toast.LENGTH_SHORT).show(); renderSecurity()
+        }
+
+        if (!AppLock.on(ctx)) {
+            text(getString(R.string.lock_off_state), 16f, "#FFFFFF", bold = true, top = 0)
+            text(getString(R.string.lock_intro), 13f, "#9BA3B8")
+            button(getString(R.string.lock_set_password)) { create(AppLock.PASSWORD) }
+            button(getString(R.string.lock_set_pattern)) { create(AppLock.PATTERN) }
+            return
+        }
+        text("🔒 " + getString(if (AppLock.kind(ctx) == AppLock.PATTERN) R.string.lock_by_pattern else R.string.lock_by_password), 16f, "#43D17A", bold = true, top = 0)
+
+        when (com.vanaccess.bms.lock.Bio.state(ctx)) {
+            "ok" -> switch(R.string.lock_bio, R.string.lock_bio_sub, AppLock.bio(ctx)) { on ->
+                if (!on) AppLock.setBio(ctx, false)
+                else com.vanaccess.bms.lock.Bio.ask(act, true, getString(R.string.lock_bio), getString(R.string.lock_bio_touch), getString(R.string.btn_cancel)) { r ->
+                    AppLock.setBio(ctx, r == "ok"); if (_binding != null) renderSecurity()
+                }
+            }
+            "none" -> text(getString(R.string.lock_bio_none), 12f, "#9BA3B8", top = 8)
+            else -> text(getString(R.string.lock_bio_no), 12f, "#9BA3B8", top = 8)
+        }
+
+        text(getString(R.string.lock_what), 16f, "#FFFFFF", bold = true, top = 18)
+        Guard.values().forEach { g -> switch(g.title, g.sub, AppLock.guards(ctx, g)) { AppLock.setGuard(ctx, g, it); if (g == Guard.OPEN) renderSecurity() } }
+
+        text(getString(R.string.lock_options), 16f, "#FFFFFF", bold = true, top = 18)
+        if (AppLock.guards(ctx, Guard.OPEN)) {
+            val mins = listOf(0, 1, 5, 15)
+            fun name(m: Int) = if (m == 0) getString(R.string.lock_at_once) else getString(R.string.stats_min, m)
+            button(getString(R.string.lock_after, name(AppLock.relockMin(ctx)))) {
+                com.vanaccess.bms.ui.AppDialog.show(ctx, getString(R.string.lock_after_title), items = mins.map { name(it) },
+                    checked = mins.indexOf(AppLock.relockMin(ctx)), onItem = { AppLock.setRelockMin(ctx, mins[it]); renderSecurity() })
+            }
+        }
+        switch(R.string.lock_hide, if (android.os.Build.VERSION.SDK_INT >= 33) R.string.lock_hide_sub else R.string.lock_hide_sub_old, AppLock.hideRecents(ctx)) {
+            AppLock.setHideRecents(ctx, it); com.vanaccess.bms.lock.applyPrivacy(act) }
+        if (AppLock.phoneLock(ctx)) switch(R.string.lock_recovery, R.string.lock_recovery_sub, AppLock.recovery(ctx)) { AppLock.setRecovery(ctx, it); renderSecurity() }
+        if (!AppLock.recovery(ctx)) text("⚠ " + getString(R.string.lock_no_recovery), 12f, "#F5B83D", top = 6)
+
+        button(getString(R.string.lock_set_password)) { create(AppLock.PASSWORD) }
+        button(getString(R.string.lock_set_pattern)) { create(AppLock.PATTERN) }
+        button(getString(R.string.lock_remove)) {
+            AD.show(ctx, getString(R.string.lock_remove_q), message = getString(R.string.lock_remove_msg), buttons = listOf(
+                AD.Btn(getString(R.string.btn_cancel), AD.GREEN),
+                AD.Btn(getString(R.string.lock_remove), AD.RED) { AppLock.off(ctx); com.vanaccess.bms.lock.applyPrivacy(act); renderSecurity() }))
+        }
+        text(getString(R.string.lock_note), 12f, "#9BA3B8", top = 10)
     }
 
     // ── Battery alarms ──────────────────────────────────────────────────────
@@ -832,11 +931,13 @@ class SettingsFragment : Fragment() {
         // Switch Panel connect/disconnect
         binding.btnDevSp.setOnClickListener {
             val service = (activity as? MainActivity)?.getBleService() ?: return@setOnClickListener
-            val addr = prefs.switchPanelDeviceAddress
-            if (BleService.switchPanelConnState.value == BleService.ConnectionState.CONNECTED) {
-                service.disconnectSwitchPanel()
-            } else if (!addr.isNullOrBlank()) {
-                service.connectSwitchPanel(addr)
+            guard(Guard.LINK) {
+                val addr = prefs.switchPanelDeviceAddress
+                if (BleService.switchPanelConnState.value == BleService.ConnectionState.CONNECTED) {
+                    service.disconnectSwitchPanel()
+                } else if (!addr.isNullOrBlank()) {
+                    service.connectSwitchPanel(addr)
+                }
             }
         }
         // Switch Panel clear
@@ -853,11 +954,13 @@ class SettingsFragment : Fragment() {
         // Battery connect/disconnect
         binding.btnDevBat.setOnClickListener {
             val service = (activity as? MainActivity)?.getBleService() ?: return@setOnClickListener
-            val addr = prefs.selectedDeviceAddress
-            if (BleService.connectionState.value == BleService.ConnectionState.CONNECTED) {
-                service.disconnect()
-            } else if (!addr.isNullOrBlank()) {
-                service.connectToDevice(addr)
+            guard(Guard.LINK) {
+                val addr = prefs.selectedDeviceAddress
+                if (BleService.connectionState.value == BleService.ConnectionState.CONNECTED) {
+                    service.disconnect()
+                } else if (!addr.isNullOrBlank()) {
+                    service.connectToDevice(addr)
+                }
             }
         }
         // Battery clear
@@ -998,14 +1101,14 @@ class SettingsFragment : Fragment() {
             val connect = com.google.android.material.button.MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = getString(R.string.saved_connect); textSize = 12f
-                setOnClickListener {
+                setOnClickListener { guard(Guard.LINK) {
                     prefs.selectedDeviceAddress = sb.address
                     prefs.selectedDeviceName = sb.name
                     prefs.batteryType = if (prefs.bmsProtocol == BmsDrivers.AUTO) sb.protocol else prefs.bmsProtocol
                     prefs.batteryTypeAddress = sb.address
                     refreshDeviceRows()
                     (activity as? MainActivity)?.getBleService()?.connectToDevice(sb.address)
-                }
+                } }
             }
             row.addView(connect)
             val del = com.google.android.material.button.MaterialButton(requireContext(), null,
@@ -1077,8 +1180,7 @@ class SettingsFragment : Fragment() {
     private fun setupButtons() {
         binding.btnScan.setOnClickListener {
             val service = (activity as? MainActivity)?.getBleService() ?: return@setOnClickListener
-            deviceAdapter.clearDevices()
-            service.startScan()
+            guard(Guard.ADD) { deviceAdapter.clearDevices(); service.startScan() }
         }
 
         binding.switchAutoReconnect.isChecked = prefs.autoReconnect
@@ -1270,7 +1372,7 @@ class SettingsFragment : Fragment() {
         com.vanaccess.bms.ui.AppDialog.show(requireContext(), getString(R.string.remove_title, type), message = getString(R.string.remove_msg, name),
             buttons = listOf(
                 com.vanaccess.bms.ui.AppDialog.Btn(getString(R.string.btn_cancel), com.vanaccess.bms.ui.AppDialog.GREEN),
-                com.vanaccess.bms.ui.AppDialog.Btn(getString(R.string.btn_remove), com.vanaccess.bms.ui.AppDialog.RED) { onConfirm() },
+                com.vanaccess.bms.ui.AppDialog.Btn(getString(R.string.btn_remove), com.vanaccess.bms.ui.AppDialog.RED) { guard(Guard.REMOVE, onConfirm) },
             ))
     }
 
@@ -1344,15 +1446,15 @@ class SettingsFragment : Fragment() {
 
     private fun setupImportExport() {
         binding.btnExport.setOnClickListener {
-            exportLauncher.launch("gt_bms_settings.json")
+            guard(Guard.DATA) { exportLauncher.launch("gt_bms_settings.json") }
         }
         binding.btnBackupFull.setOnClickListener {
             val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
-            fullBackupLauncher.launch("GT-BMS-backup-$stamp.zip")
+            guard(Guard.DATA) { fullBackupLauncher.launch("GT-BMS-backup-$stamp.zip") }
         }
-        binding.btnRestoreFull.setOnClickListener { fullRestoreLauncher.launch(arrayOf("application/zip", "*/*")) }
+        binding.btnRestoreFull.setOnClickListener { guard(Guard.DATA) { fullRestoreLauncher.launch(arrayOf("application/zip", "*/*")) } }
         binding.btnImport.setOnClickListener {
-            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            guard(Guard.DATA) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
         }
     }
 
