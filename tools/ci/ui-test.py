@@ -85,7 +85,7 @@ def data():
         t = now - (d + 1) * 24 * H
         db.execute("INSERT INTO sessions(type,start_ms,end_ms,battery,data) VALUES('trip',?,?,?,?)", (t, t + H // 2, BAT, json.dumps(dict(
             distance_km=km, wh=km * use, ah=km * use / 72, wh_per_km=use, gap_s=0, max_speed=45, avg_speed=16, soc_start=80, soc_end=70, max_v=73, min_v=70,
-            regen_wh=6.0, regen_ah=.08, regen_n=4, regen_s=30, throttle_shocks=1))))
+            regen_v=2, regen_wh=6.0, regen_ah=.08, regen_n=4, regen_s=30, throttle_shocks=1))))
     db.execute("INSERT INTO sessions(type,start_ms,end_ms,battery,data) VALUES('charge',?,?,?,?)", (now - 5 * H, now - 2 * H, BAT, json.dumps(dict(
         ah=15.8, wh=1235, soc_start=38, soc_end=90, avg_current=5.0, max_v=79.4, max_cell_v=3.463, max_cell_idx=17, stop_soc=90, stop_v=79.4, gap_s=0,
         stop_max_cell=3.463, stop_max_idx=16, stop_min_cell=3.44, stop_min_idx=14, stop_delta_mv=23))))
