@@ -160,7 +160,12 @@ tap("One way"); distance(400); sh("input keyevent 4"); time.sleep(1); check("400
 # 2. Reports
 tap("Battery"); tap("Reports"); tap("Consumption"); time.sleep(2); shot("02-consumption")
 t = " ".join(texts()); check("recovered distance", bool(re.search(r"≈ \d+\.\d km", t))); check("tyre pressure", "Tyre pressure" in t); check("rising consumption noticed", "low tyre pressure" in t)
-tap("Charges"); time.sleep(1); sh("input tap 540 720"); time.sleep(2); sh("input swipe 540 1500 540 700 300"); time.sleep(1); shot("03-charge")
+def tap_top(t):
+    """The highest of the views with exactly this text (a filter, not a row label with the same word)."""
+    m = sorted((n for n in nodes() if n.get("text") == t), key=lambda n: box(n)[1])
+    if not m: return check(f"find “{t}”", False)
+    a = box(m[0]); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(1.5)
+tap_top("Charges"); time.sleep(1); sh("input tap 540 720"); time.sleep(2); sh("input swipe 540 1500 540 700 300"); time.sleep(1); shot("03-charge")
 sh("input keyevent 4"); time.sleep(1)
 tap("87%"); time.sleep(2); seen = has("Before the link was lost", 0)
 for _ in range(3):
@@ -192,9 +197,12 @@ if pdf: open("shots/report-en.pdf", "wb").write(adb("exec-out", "run-as", PKG, "
 check("PDF file", bool(pdf) and os.path.getsize("shots/report-en.pdf") > 5000)
 
 # 2a. What the widgets show
-tap("Settings"); tap("Preferences", scrolls=2); tap("End of charge", scrolls=6); shot("04a-widget-items")
-check("widget details can be chosen", has("Time to the chosen level", 2) and has("Cell difference", 1))
-v = sh(f"run-as {PKG} cat shared_prefs/gt_bms_prefs.xml"); check("the choice is kept", "widget_items" in v and ">eta<" not in v)
+tap("Settings"); tap("Preferences", scrolls=2)
+for _ in range(8):
+    if has("Time of the reading", 0): break
+    sh("input swipe 500 1500 500 800 300"); time.sleep(1)
+shot("04a-widget-items"); check("widget details can be chosen", has("Time to the chosen level", 1) and has("Cell difference", 1))
+tap("End of charge"); v = sh(f"run-as {PKG} cat shared_prefs/gt_bms_prefs.xml"); check("the choice is kept", "widget_items" in v and ">eta<" not in v)
 tap("End of charge"); sh("input keyevent 4"); time.sleep(1)
 
 # 2b. Automatic encrypted backup
@@ -212,7 +220,7 @@ tap("Delete", scrolls=2); time.sleep(1); tap("Delete"); time.sleep(2)
 for _ in range(3): sh("input swipe 500 700 500 1500 300")
 time.sleep(1); check("one deleted by hand", has("2 copies saved", 5)); shot("04d-backups")
 a = box(next(n for n in nodes() if n.get("text") == "Restore")); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(2); check("restoring asks first", has("Restore this backup?", 8)); tap("Restore", wait=8); start(); check("the app is back after restoring", has("Settings", 10))
-tap("Battery"); tap("Reports"); tap("Charges"); check("reports still there", has("90%", 5))
+tap("Battery"); tap("Reports"); tap_top("Charges"); check("reports still there", has("90%", 5))
 tap("Info"); shot("04-info"); check("signal strength row", has("Signal strength", 3))
 
 # 3. The lock
