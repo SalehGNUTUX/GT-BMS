@@ -165,6 +165,8 @@ ol.steps b{color:var(--text)}
 footer{color:var(--muted);font-size:.88rem;padding-top:2rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;justify-content:space-between}
 footer a{color:var(--blue-soft)}
 /* Anchors land below the sticky bar instead of under it */
+.promo{display:flex;justify-content:center}
+.promo video{width:min(360px,100%);aspect-ratio:9/16;border-radius:22px;border:1px solid var(--line);background:#0B0F1A;box-shadow:0 18px 60px rgba(33,150,243,.18)}
 section,#top{scroll-margin-top:6.5rem}
 
 /* Tablets: the features take the full width, the phone mock goes under them */
@@ -214,6 +216,7 @@ section,#top{scroll-margin-top:6.5rem}
     <a class="brand" href="#top"><img src="site-assets/gt-bms-icon.png" alt="">GT-BMS</a>
     <nav class="nav">
       <a href="#features"><span data-lang="ar">المزايا</span><span data-lang="en">Features</span></a>
+      <a href="#video"><span data-lang="ar">المقطع</span><span data-lang="en">Video</span></a>
       <a href="#gallery"><span data-lang="ar">الصور</span><span data-lang="en">Screenshots</span></a>
       <a href="#bms"><span data-lang="ar">الأنظمة المدعومة</span><span data-lang="en">Supported BMS</span></a>
       <a href="#release"><span data-lang="ar">الإصدار 2.4</span><span data-lang="en">Release 2.4</span></a>
@@ -288,6 +291,16 @@ section,#top{scroll-margin-top:6.5rem}
           <span data-lang="ar">لا يغيّر أي إعداد في نظام الإدارة ولا يرسل أوامر تحكّم. ويتحدّث من داخله.</span>
           <span data-lang="en">Never changes BMS settings or sends control commands. Updates itself from inside.</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="video">
+    <h2 data-lang="ar">GT-BMS في دقيقة</h2><h2 data-lang="en">GT-BMS in a minute</h2>
+    <p class="sub" data-lang="ar">مقطع قصير من شاشات الإصدار الحالي، يُصنع من جديد مع كل إصدار.</p>
+    <p class="sub" data-lang="en">A short clip from the screens of the current release, made again with every release.</p>
+    <div class="promo">
+      <video data-lang="ar" controls playsinline preload="none" poster="site-assets/promo/GT-BMS-promo-ar.jpg" src="site-assets/promo/GT-BMS-promo-ar.mp4"></video>
+      <video data-lang="en" controls playsinline preload="none" poster="site-assets/promo/GT-BMS-promo-en.jpg" src="site-assets/promo/GT-BMS-promo-en.mp4"></video>
     </div>
   </section>
 

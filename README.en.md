@@ -14,6 +14,10 @@ BMS over Bluetooth LE, shows the data clearly, and alarms on full charge or low 
 [Latest release](https://github.com/SalehGNUTUX/GT-BMS/releases/latest) ·
 [العربية](README.md)
 
+<a href="https://salehgnutux.github.io/GT-BMS/#video"><img src="site-assets/promo/GT-BMS-promo-en.jpg" width="240" alt="GT-BMS video"></a>
+
+<sub>Promo video (<a href="site-assets/promo/GT-BMS-promo-en.mp4">English</a> · <a href="site-assets/promo/GT-BMS-promo-ar.mp4">عربي</a>), made from the screens of each release</sub>
+
 </div>
 
 ---

@@ -14,6 +14,10 @@
 [تنزيل أحدث إصدار](https://github.com/SalehGNUTUX/GT-BMS/releases/latest) ·
 [English](README.en.md)
 
+<a href="https://salehgnutux.github.io/GT-BMS/#video"><img src="site-assets/promo/GT-BMS-promo-ar.jpg" width="240" alt="مقطع GT-BMS"></a>
+
+<sub>المقطع الترويجي (<a href="site-assets/promo/GT-BMS-promo-ar.mp4">عربي</a> · <a href="site-assets/promo/GT-BMS-promo-en.mp4">English</a>)، يُصنع من شاشات كل إصدار</sub>
+
 </div>
 
 ---
