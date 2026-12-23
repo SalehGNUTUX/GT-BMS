@@ -141,6 +141,8 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
         var etaFirstMin: Double? = null
         /** Riding time without battery data (Bluetooth lost). */
         var gapMs = 0L
+        /** Charge that ended out of reach: how its end was found, and what was seen last. */
+        var away: String? = null; var awayFromSoc = 0; var awayFromMs = 0L
 
         fun toJson() = JSONObject().apply {
             put("start", startMs); put("soc0", socStart); put("cell0", startMinCell); put("end", endMs); put("soc1", socEnd)
@@ -413,8 +415,21 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
                 val ah = TripGap.chargedAh(remainBefore, info.remainCapacity, currentBefore, silentMs / 1000.0) -
                     max(0.0, i) * dtS / 3600.0
                 if (ah > 0) { c.ah += ah; c.wh += ah * (packBefore + info.packVoltage) / 2 }
-                c.endMs = now; c.gapMs += silentMs; chgQuietSince = 0L
-                log("charge continues after ${silentMs / 1000}s of silence")
+                val lostAt = now - silentMs
+                if (silentMs > 10 * 60_000L && i <= CHG_END_A * k) {
+                    // Stopped while out of reach: it lasted what the gained charge took at its current, not until now
+                    val socLost = c.socEnd
+                    val unplugged = prefs.unpluggedAtMs.takeIf { it in (lostAt + 1)..now }
+                    val byRate = if (currentBefore > 0.3 && ah > 0) lostAt + (ah / currentBefore * 3_600_000).toLong() else lostAt
+                    val end = minOf(if (unplugged != null && unplugged <= byRate) unplugged else byRate, now)
+                    c.gapMs += end - lostAt; c.endMs = end; c.socEnd = info.soc
+                    c.away = if (unplugged != null && unplugged <= byRate) "user" else "rate"; c.awayFromSoc = socLost; c.awayFromMs = lostAt
+                    log("charge ended out of reach $socLost→${info.soc}% (${c.away})")
+                    finishCharge(c); chg = null; chgCandidateSince = 0L
+                } else {
+                    c.endMs = now; c.gapMs += silentMs; chgQuietSince = 0L
+                    log("charge continues after ${silentMs / 1000}s of silence")
+                }
             }
         }
         // First reading after a silence: a charge saved as "connection lost" may have gone on meanwhile
@@ -721,11 +736,13 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
             put("reached_full", c.socEnd >= 99)
             put("gap_s", c.gapMs / 1000)
             put("remain_start", c.remainStart)
+            c.away?.let { put("amended", it); put("amended_from_soc", c.awayFromSoc); put("amended_from_ms", c.awayFromMs) }
             if (stop?.reason == ChargeWatch.Stop.LOST) { put("remain_end", lastRemainAh); put("pack_end", lastPackV); put("amps_end", max(0.0, lastCurrentA)) }
             stop?.let { r ->
                 put("stop_reason", r.reason.name.lowercase())
                 r.alarm?.let { put("stop_alarm", it) }
-                put("soc_before_stop", r.socBefore); put("soc_after_stop", r.socShown)
+                if (c.away != null) { put("soc_before_stop", c.socEnd); put("soc_after_stop", c.socEnd) }
+                else { put("soc_before_stop", r.socBefore); put("soc_after_stop", r.socShown) }
                 r.socCounted?.let { put("soc_counted", it) }
                 put("stop_v", r.packV); put("stop_max_cell", r.maxCell); put("stop_max_idx", r.maxIdx)
                 put("stop_min_cell", r.minCell); put("stop_min_idx", r.minIdx); put("stop_delta_mv", r.deltaMv)
