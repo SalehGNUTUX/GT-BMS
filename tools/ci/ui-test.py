@@ -197,7 +197,7 @@ if pdf: open("shots/report-en.pdf", "wb").write(adb("exec-out", "run-as", PKG, "
 check("PDF file", bool(pdf) and os.path.getsize("shots/report-en.pdf") > 5000)
 
 # 2a. What the widgets show
-tap("Settings"); tap("Preferences", scrolls=2)
+tap("Settings"); shot("p-en-settings"); tap("Preferences", scrolls=2)
 for _ in range(8):
     if has("Time of the reading", 0): break
     sh("input swipe 500 1500 500 800 300"); time.sleep(1)
@@ -221,6 +221,7 @@ for _ in range(3): sh("input swipe 500 700 500 1500 300")
 time.sleep(1); check("one deleted by hand", has("2 copies saved", 5)); shot("04d-backups")
 a = box(next(n for n in nodes() if n.get("text") == "Restore")); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(2); check("restoring asks first", has("Restore this backup?", 8)); tap("Restore", wait=8); start(); check("the app is back after restoring", has("Settings", 10))
 tap("Battery"); tap("Reports"); tap_top("Charges"); check("reports still there", has("90%", 5))
+tap("Cells"); time.sleep(2); shot("p-en-cells")
 tap("Info"); shot("04-info"); check("signal strength row", has("Signal strength", 3))
 
 # 3. The lock
@@ -276,6 +277,44 @@ if pdf: open("shots/report-ar.pdf", "wb").write(adb("exec-out", "run-as", PKG, "
 sh("input tap 540 2170"); time.sleep(2); shot("16-ar-live")
 if has("هل أصل؟", 1): tap("هل أصل؟"); time.sleep(1); shot("17-ar-reach"); tap("إغلاق")
 tap("الإعدادات"); tap("النسخ الاحتياطي", scrolls=3); time.sleep(2); shot("18-ar-backup")
+
+# 8. More Arabic screens for the promo video (pictures only: nothing here can fail the test)
+def soft(t, scrolls=0):
+    for i in range(scrolls + 1):
+        m = [n for n in nodes() if n.get("text") == t][::-1] or [n for n in nodes() if t in n.get("text", "")]
+        if m: a = box(m[0]); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(2); return True
+        if i < scrolls: sh("input swipe 500 1500 500 800 300"); time.sleep(1)
+    return False
+def soft_chip(t):
+    for _ in range(4):
+        m = sorted((n for n in nodes() if n.get("text") == t), key=lambda n: box(n)[1])
+        if m: a = box(m[0]); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(2); return True
+        row = [n for n in nodes() if n.get("text") in ("الشحن", "الرحلات", "اليومي", "الاستهلاك", "المستويات", "الصيانة")]
+        if not row: return False
+        y = box(row[0])[1] + 20; sh(f"input swipe 300 {y} 900 {y} 300"); time.sleep(1)
+    return False
+try:
+    sh("input keyevent 4"); time.sleep(1); soft("الإعدادات"); time.sleep(1)
+    for _ in range(2):
+        if has("التفضيلات", 1): break
+        sh("input keyevent 4"); time.sleep(1)
+    shot("p-ar-settings")
+    if soft("التفضيلات", 2):
+        for _ in range(8):
+            if has("وقت القراءة", 0): break
+            sh("input swipe 500 1500 500 800 300"); time.sleep(1)
+        shot("p-ar-widget"); sh("input keyevent 4"); time.sleep(1)
+    soft("البطارية"); soft("التقارير")
+    if soft_chip("الاستهلاك"): shot("p-ar-consumption")
+    if soft_chip("المستويات"):
+        for _ in range(4):
+            if has("الصحة عبر الزمن", 0): break
+            sh("input swipe 500 1500 500 800 300"); time.sleep(1)
+        shot("p-ar-health")
+    if soft_chip("الصيانة"): shot("p-ar-maintenance")
+    soft("الخلايا"); time.sleep(2); shot("p-ar-cells")
+    stop(); start(); time.sleep(2); shot("p-ar-lock")
+except Exception as e: print("promo shots:", e)
 
 crash = adb("logcat", "-d", "-b", "crash")
 check("no crash", PKG not in crash)

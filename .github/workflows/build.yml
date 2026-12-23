@@ -5,7 +5,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'index.html', 'fastlane/**', 'documentation/**', 'docs/**']
+    paths-ignore: ['**.md', 'index.html', 'fastlane/**', 'documentation/**', 'docs/**', 'site-assets/**']
   pull_request:
   workflow_dispatch:
 
@@ -56,6 +56,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: shots, if-no-files-found: ignore }
+
+  # The promotional video (Arabic and English) from the screens just taken, so it always shows this version
+  promo:
+    if: github.event_name == 'workflow_dispatch'
+    needs: screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: screens, path: shots }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: python3 tools/promo/make.py shots promo ar en
+      - uses: actions/upload-artifact@v4
+        with: { name: promo, path: promo, if-no-files-found: error }
 
   phone:
     if: github.event_name == 'workflow_dispatch'
