@@ -31,21 +31,21 @@ TEXT = {
 
 # (screenshot in English, screenshot in Arabic, title/subtitle per language). The Battery screens lose
 # their top (status bar and the test battery's "connecting" line), the others only the status bar.
-HEADER_CROP = {"01-live.png", "16-ar-live.png", "01b-reach-yes.png", "17-ar-reach.png", "p-en-cells.png", "p-ar-cells.png",
-               "03a-charge-completed.png", "15-ar-charge-b.png", "02-consumption.png", "p-ar-consumption.png",
+HEADER_CROP = {"01-live.png", "16-ar-live.png", "01c-reach-one-way.png", "17-ar-reach.png", "p-en-cells.png", "p-ar-cells.png",
+               "03a-charge-completed.png", "14-ar-charge-a.png", "02-consumption.png", "p-ar-consumption.png",
                "03b-health.png", "p-ar-health.png", "03c-maintenance.png", "p-ar-maintenance.png"}
 SHOT_W, SHOT_H, PHONE_W, PAD = 1080, 2340, 700, 16
 SCENES = [
     ("01-live.png", "16-ar-live.png",
      ("Everything at a glance", "Level, voltage, current, power and range, straight from the BMS"),
      ("كل شيء بنظرة", "النسبة والجهد والتيار والقدرة والمدى، مباشرة من نظام إدارة البطارية")),
-    ("01b-reach-yes.png", "17-ar-reach.png",
+    ("01c-reach-one-way.png", "17-ar-reach.png",
      ("Will I make it?", "Know before you leave whether the charge is enough, and at what speed"),
      ("هل أصل؟", "اعرف قبل أن تنطلق إن كانت الشحنة تكفي، وبأي سرعة")),
     ("p-en-cells.png", "p-ar-cells.png",
      ("Every cell watched", "A plain verdict: normal, acceptable, needs a check or dangerous"),
      ("كل خلية تحت المراقبة", "حكم صريح: طبيعي، مقبول، يحتاج فحصاً، خطير")),
-    ("03a-charge-completed.png", "15-ar-charge-b.png",
+    ("03a-charge-completed.png", "14-ar-charge-a.png",
      ("An honest charge report", "Why it stopped and which cell, completed even when you were away"),
      ("تقرير شحن صادق", "سبب التوقف والخلية، ويكتمل وإن كنت بعيداً عن البطارية")),
     ("02-consumption.png", "p-ar-consumption.png",
