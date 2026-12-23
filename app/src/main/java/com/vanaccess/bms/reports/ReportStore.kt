@@ -99,6 +99,12 @@ class ReportStore private constructor(ctx: Context) :
         return true
     }
 
+    /** A report completed later (a charge that went on out of range). */
+    @Synchronized
+    fun updateSession(id: Long, endMs: Long, data: JSONObject) {
+        writableDatabase.update("sessions", ContentValues().apply { put("end_ms", endMs); put("data", data.toString()) }, "id = ?", arrayOf(id.toString()))
+    }
+
     @Synchronized
     fun updateData(id: Long, data: JSONObject) {
         writableDatabase.update("sessions", ContentValues().apply { put("data", data.toString()) }, "id = ?", arrayOf(id.toString()))

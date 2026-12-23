@@ -417,6 +417,8 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
                 log("charge continues after ${silentMs / 1000}s of silence")
             }
         }
+        // First reading after a silence: a charge saved as "connection lost" may have gone on meanwhile
+        if (chg == null && (silentMs == 0L || silentMs > 10 * 60_000L)) amendLost(info, now, k)
         // Regenerative braking is no charge
         val vehicle = prefs.vehicle.mobile
         if (i < -TRIP_START_A * k) { lastLoadMs = now; if (vehicle) { chgBroken = chg != null; lastChargingMs = 0L } }
@@ -706,8 +708,10 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
         onChargeEnd()
         activeCharge.value = null
         chargeWatch = null
-        if (c.activeS < 180 || c.ah < 0.05) return
         val stop = c.stop ?: c.watch?.lost()
+        // Plugged in and walked away: kept short, so the battery's counter can complete it on return
+        val lost = stop?.reason == ChargeWatch.Stop.LOST
+        if (if (lost) c.activeS < 20 || c.ah < 0.02 else c.activeS < 180 || c.ah < 0.05) return
         val data = common(c).apply {
             // Over the whole charge: Ah counted during Bluetooth gaps belong to their time too
             put("avg_current", (c.activeS + c.gapMs / 1000.0).let { if (it > 0) c.ah * 3600 / it else 0.0 })
@@ -716,6 +720,8 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
             put("cell_ov_limit", cellOvLimitV)
             put("reached_full", c.socEnd >= 99)
             put("gap_s", c.gapMs / 1000)
+            put("remain_start", c.remainStart)
+            if (stop?.reason == ChargeWatch.Stop.LOST) { put("remain_end", lastRemainAh); put("pack_end", lastPackV); put("amps_end", max(0.0, lastCurrentA)) }
             stop?.let { r ->
                 put("stop_reason", r.reason.name.lowercase())
                 r.alarm?.let { put("stop_alarm", it) }
@@ -737,6 +743,68 @@ class SessionRecorder(private val context: Context, private val prefs: AppPrefer
             if (prefs.alarmHighSoc > 0) put("target_soc", prefs.alarmHighSoc)
         }
         save(Session.TYPE_CHARGE, c, data) { s -> if (c.stopMs > 0) rest = Rest(s, c.stopMs) }
+    }
+
+    /**
+     * The battery is heard again with more charge than a charge saved as "connection lost" ended
+     * with: still charging → that charge goes on (one report); done → its report is completed
+     * (end, level, energy), see [ChargeAmend].
+     */
+    private fun amendLost(info: BmsBasicInfo, now: Long, k: Double) {
+        val bat = battery.ifBlank { return }
+        val s = runCatching { store.list(null, 1, bat).firstOrNull() }.getOrNull() ?: return
+        if (s.type != Session.TYPE_CHARGE || s.data.optString("stop_reason") != "lost" || s.data.has("amended")) return
+        val d = s.data
+        val unplugged = prefs.unpluggedAtMs
+        val f = ChargeAmend.fill(now, s.endMs, s.i("soc_end"), d.optDouble("remain_end", 0.0), d.optDouble("pack_end", s.d("max_v")),
+            d.optDouble("amps_end", 0.0), s.avgA, info.soc, info.remainCapacity, info.packVoltage, info.fullCapacity, unplugged, false)
+        val stillCharging = info.current > CHG_START_A * k && (unplugged !in (s.endMs + 1)..now)
+        if (stillCharging && now - s.endMs <= ChargeAmend.WINDOW_MS && (f != null || info.soc >= s.i("soc_end"))) {
+            reopen(s, f, info, now); return
+        }
+        f ?: return
+        d.put("soc_end", f.socEnd).put("soc_before_stop", f.socEnd).put("soc_after_stop", f.socEnd)
+            .put("ah", s.d("ah") + f.addedAh).put("wh", s.d("wh") + f.addedWh)
+            .put("gap_s", s.d("gap_s").toLong() + (f.endMs - s.endMs) / 1000)
+            .put("reached_full", f.socEnd >= 99).put("amended", f.how.name.lowercase()).put("amended_from_soc", s.i("soc_end"))
+            .put("amended_from_ms", s.endMs)
+        val h = (f.endMs - s.startMs) / 3600.0
+        if (h > 0) d.put("avg_current", d.getDouble("ah") * 1000 / h)
+        d.remove("rest_v")
+        log("lost charge completed ${s.i("soc_end")}→${f.socEnd}% (${f.how})")
+        val sess = Session(s.id, s.type, s.startMs, f.endMs, s.battery, d)
+        Thread {
+            runCatching { store.updateSession(s.id, f.endMs, d) }
+            main.post { savedCount.value = (savedCount.value ?: 0) + 1; onAmended?.invoke(sess) }
+        }.start()
+    }
+
+    /** Called when a saved charge was completed after the battery came back. */
+    var onAmended: ((Session) -> Unit)? = null
+
+    private fun reopen(s: Session, f: ChargeAmend.Fill?, info: BmsBasicInfo, now: Long) {
+        val d = s.data
+        val c = Acc(s.startMs, s.i("soc_start"), s.d("start_min_cell")).apply {
+            ah = s.d("ah") + (f?.addedAh ?: 0.0); wh = s.d("wh") + (f?.addedWh ?: 0.0); activeS = s.d("active_s")
+            maxV = s.d("max_v"); minV = s.d("min_v").takeIf { it > 0 } ?: Double.MAX_VALUE
+            maxCellV = s.d("max_cell_v"); maxCellIdx = s.i("max_cell_idx")
+            minCellV = s.d("min_cell_v").takeIf { it > 0 } ?: Double.MAX_VALUE; minCellIdx = s.i("min_cell_idx")
+            maxDeltaMv = s.i("max_delta_mv"); maxTemp = if (d.isNull("max_temp")) -100.0 else s.d("max_temp", -100.0)
+            maxCurrent = s.d("max_current"); balancingSeen = s.b("balancing_seen")
+            gapMs = s.d("gap_s").toLong() * 1000 + (now - s.endMs)
+            remainStart = d.optDouble("remain_start", 0.0)
+            if (d.has("eta_first_min")) etaFirstMin = d.getDouble("eta_first_min")
+            endMs = now; socEnd = info.soc
+            runCatching { points += store.points(s.id) }
+            lastPointMs = points.lastOrNull()?.tMs ?: 0L
+            watch = ChargeWatch(startMs, socStart, remainStart)
+        }
+        runCatching { store.delete(s.id) }
+        chg = c; chgCandidateSince = c.startMs; chargeWatch = c.watch; chgQuietSince = 0L; rest = null; lastPlanMs = 0L
+        savedCount.value = (savedCount.value ?: 0) + 1
+        log("lost charge continues ${s.i("soc_end")}→${info.soc}%")
+        updateWakeLock()
+        onChargeBegin()
     }
 
     private fun finishTrip(t: Acc) {

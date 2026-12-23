@@ -454,12 +454,19 @@ class ReportsView(private val fragment: Fragment, private val b: FragmentBattery
             if (s.data.has("stop_reason")) {
                 rows.sec(R.string.sec_stop)
                 val AT = com.vanaccess.bms.ui.AdviceText
-                rows += R.string.rep_stop to AT.stopText(ctx, s.data.optString("stop_reason"),
+                val away = s.data.optString("amended").ifBlank { null }
+                val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+                rows += R.string.rep_stop to if (away != null)
+                    ctx.getString(if (away == "user") R.string.stop_away_user else R.string.stop_away_rate, hm.format(java.util.Date(s.endMs)))
+                else AT.stopText(ctx, s.data.optString("stop_reason"),
                     s.data.optString("stop_alarm").ifBlank { null }, s.i("stop_max_idx"), s.d("stop_max_cell"))
                 rows += R.string.rep_stop_soc to AT.socText(ctx, s.i("soc_before_stop"), s.i("soc_after_stop"),
                     if (s.data.has("soc_counted")) s.i("soc_counted") else null)
-                rows += R.string.rep_stop_v to f("%.2f V", s.d("stop_v"))
-                if (s.i("stop_max_idx") > 0) {
+                // What was seen before the link was lost; the rest came from the battery's counter
+                if (away != null) rows += R.string.rep_away to ctx.getString(R.string.rep_away_val, s.i("amended_from_soc"),
+                    hm.format(java.util.Date(s.data.optLong("amended_from_ms"))))
+                if (away == null) rows += R.string.rep_stop_v to f("%.2f V", s.d("stop_v"))
+                if (away == null && s.i("stop_max_idx") > 0) {
                     rows += R.string.rep_stop_max to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("stop_max_cell"), s.i("stop_max_idx"))
                     rows += R.string.rep_stop_min to com.vanaccess.bms.ui.Fmt.str(ctx, R.string.cell_at, s.d("stop_min_cell"), s.i("stop_min_idx"))
                     rows += R.string.rep_stop_delta to "${s.i("stop_delta_mv")} mV"

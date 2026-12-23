@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_small_name">Battery level</string>
+    <string name="widget_large_name">Battery details</string>
+    <string name="widget_small_desc">Level, and when the charge ends</string>
+    <string name="widget_large_desc">Level, state and the details you choose in the settings</string>
+    <string name="wi_title">Widget</string>
+    <string name="wi_note">What the wide and large home-screen widgets show. Charge times stay right away from the battery.</string>
+    <string name="wi_vi">Voltage and current</string>
+    <string name="wi_power">Power</string>
+    <string name="wi_range">Range</string>
+    <string name="wi_eta">End of charge</string>
+    <string name="wi_target">Time to the chosen level</string>
+    <string name="wi_target_n">%1$d%%</string>
+    <string name="wi_state">State</string>
+    <string name="wi_remain">Remaining</string>
+    <string name="wi_delta">Cell difference</string>
+    <string name="wi_temp">Temperature</string>
+    <string name="wi_time">Time of the reading</string>
+    <string name="wi_state_old">Not connected</string>
+    <string name="wi_at">at %1$s</string>
+    <string name="wi_was">at %1$s (past)</string>
+    <string name="stop_away_user">Finished out of range; ended when you pressed «I unplugged it» (%1$s)</string>
+    <string name="stop_away_rate">Finished out of range; end estimated from the charging current (about %1$s)</string>
+    <string name="rep_away">Before the link was lost</string>
+    <string name="rep_away_val">%1$d%% until %2$s; the rest from the battery\'s counter</string>
+    <string name="amend_title">Charge report completed</string>
+    <string name="amend_text">Charged from %1$d%% to %2$d%%, ended about %3$s.</string>
+</resources>

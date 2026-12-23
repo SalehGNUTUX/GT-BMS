@@ -116,6 +116,10 @@ def data():
     db.execute("INSERT INTO sessions(type,start_ms,end_ms,battery,data) VALUES('charge',?,?,?,?)", (now - 5 * H, now - 2 * H, BAT, json.dumps(dict(
         ah=15.8, wh=1235, soc_start=38, soc_end=90, avg_current=5.0, max_v=79.4, max_cell_v=3.463, max_cell_idx=17, stop_soc=90, stop_v=79.4, gap_s=0,
         stop_max_cell=3.463, stop_max_idx=16, stop_min_cell=3.44, stop_min_idx=14, stop_delta_mv=23))))
+    # A charge that went on out of range, completed when the battery answered again
+    db.execute("INSERT INTO sessions(type,start_ms,end_ms,battery,data) VALUES('charge',?,?,?,?)", (now - 30 * H, now - 28 * H, BAT, json.dumps(dict(
+        ah=10.9, wh=840, soc_start=50, soc_end=87, avg_current=5.0, max_v=76.8, max_cell_v=3.35, max_cell_idx=20, stop_v=76.78, gap_s=7000,
+        stop_reason="lost", soc_before_stop=87, soc_after_stop=87, amended="rate", amended_from_soc=51, amended_from_ms=now - 30 * H + 4 * 60_000))))
     db.commit(); db.close()
     json.dump(dict(v=1, address=BAT, time=now - H, pack_v=72.0, current=0.0, remain=30.0, full=33.0, cycles=12, soc=90, cell_count=20, temps=[22.0], chg_fet=True, dsg_fet=True,
         protect=0, balance=0, sw="", mfg="", source="", alarms=None, mos=None, soh=None, mos_all=[], heating=None, cells=[3.6] * 20), open("last_reading.json", "w"))
@@ -158,6 +162,12 @@ tap("Battery"); tap("Reports"); tap("Consumption"); time.sleep(2); shot("02-cons
 t = " ".join(texts()); check("recovered distance", bool(re.search(r"≈ \d+\.\d km", t))); check("tyre pressure", "Tyre pressure" in t); check("rising consumption noticed", "low tyre pressure" in t)
 tap("Charges"); time.sleep(1); sh("input tap 540 720"); time.sleep(2); sh("input swipe 540 1500 540 700 300"); time.sleep(1); shot("03-charge")
 sh("input keyevent 4"); time.sleep(1)
+tap("87%"); time.sleep(2); seen = has("Before the link was lost", 0)
+for _ in range(3):
+    if seen: break
+    sh("input swipe 540 1500 540 700 300"); time.sleep(1); seen = has("Before the link was lost", 0)
+shot("03a-charge-completed"); check("a charge cut by the link is completed", seen and has("Finished out of range", 1))
+sh("input keyevent 4"); time.sleep(1)
 def chip(t):
     """A filter that may be off the row's end."""
     for i in range(4):
@@ -180,6 +190,12 @@ tap_desc("Export reports"); tap("Battery report (PDF)"); check("PDF made", has("
 pdf = sh(f"run-as {PKG} ls cache/exports").split()
 if pdf: open("shots/report-en.pdf", "wb").write(adb("exec-out", "run-as", PKG, "cat", "cache/exports/" + pdf[-1], raw=True))
 check("PDF file", bool(pdf) and os.path.getsize("shots/report-en.pdf") > 5000)
+
+# 2a. What the widgets show
+tap("Settings"); tap("Preferences", scrolls=2); tap("End of charge", scrolls=6); shot("04a-widget-items")
+check("widget details can be chosen", has("Time to the chosen level", 2) and has("Cell difference", 1))
+v = sh(f"run-as {PKG} cat shared_prefs/gt_bms_prefs.xml"); check("the choice is kept", "widget_items" in v and ">eta<" not in v)
+tap("End of charge"); sh("input keyevent 4"); time.sleep(1)
 
 # 2b. Automatic encrypted backup
 tap("Settings"); tap("Backup", scrolls=3); shot("04b-backup-off"); tap("Turn on")

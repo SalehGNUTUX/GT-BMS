@@ -1,0 +1,1 @@
+2.4 : Une charge poursuivie hors de portée Bluetooth forme un seul rapport : complété avec son vrai niveau final au retour de la batterie, ou continué si elle charge encore. Trois widgets (petit, large, grand), avec les détails choisis dans les réglages, comme la fin de charge. Hors de portée, l'écran Direct donne les heures de charge au lieu d'un ancien compte à rebours.

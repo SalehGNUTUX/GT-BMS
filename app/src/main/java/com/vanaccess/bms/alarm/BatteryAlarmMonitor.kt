@@ -138,6 +138,7 @@ class BatteryAlarmMonitor(private val context: Context, private val prefs: AppPr
         main.post {
             val kind = ringing
             val away = ring.value?.away == true
+            if (away) com.vanaccess.bms.data.AppPreferences(context).unpluggedAtMs = System.currentTimeMillis()
             com.vanaccess.bms.ble.ChargeTimer.cancel(context, byUser = true)
             stopNow()
             if (kind != null && !away) states.getValue(kind).snoozeUntil = System.currentTimeMillis() + 2 * 60_000L

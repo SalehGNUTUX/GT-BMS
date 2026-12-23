@@ -58,6 +58,7 @@ object ChargeTimer {
         if (old == null) EventLog.add(ctx, "charge timer: ${plan.targetSoc}% ${plan.targetAt?.let { hm(it) } ?: "-"}, near ${plan.nearAt?.let { hm(it) } ?: "-"}, full ${hm(plan.fullAt)}")
         arm(ctx, plan)
         show(ctx, plan)
+        com.vanaccess.bms.widget.BatteryWidget.refresh(ctx)     // end of charge on the widget
     }
 
     private fun arm(ctx: Context, plan: ChargePlan) {
@@ -98,6 +99,7 @@ object ChargeTimer {
         val am = ctx.getSystemService(AlarmManager::class.java)
         listOf(TARGET, NEAR, SNOOZE).forEach { am?.cancel(pending(ctx, it)) }
         ctx.getSystemService(NotificationManager::class.java).cancel(NOTIF)
+        com.vanaccess.bms.widget.BatteryWidget.refresh(ctx)
     }
 
     /** After a reboot the alarms are gone; the plan is not. */
@@ -157,11 +159,13 @@ class ChargeTimerReceiver : BroadcastReceiver() {
         val ctx = com.vanaccess.bms.data.AppLanguage.wrap(ctx0)
         if (intent.action == ChargeTimer.ACTION_DONE) {
             EventLog.add(ctx, "charge timer: unplugged by user")
+            com.vanaccess.bms.data.AppPreferences(ctx).unpluggedAtMs = System.currentTimeMillis()
             ChargeTimer.cancel(ctx, byUser = true)
             BleService.instance?.alarmUnplugged()
             return
         }
         val kind = intent.getStringExtra("kind") ?: return
+        com.vanaccess.bms.widget.BatteryWidget.refresh(ctx)     // "ended at" instead of "at"
         val text = ChargeTimer.textFor(ctx, kind)
         EventLog.add(ctx, "charge timer $kind: " + if (text == null) "silent (connected)" else "rings")
         if (text == null) { ChargeTimer.recheck(ctx, kind); return }

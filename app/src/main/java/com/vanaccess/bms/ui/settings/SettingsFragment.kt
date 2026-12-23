@@ -1237,6 +1237,39 @@ class SettingsFragment : Fragment() {
         binding.radioGroupTemp.setOnCheckedChangeListener { _, checkedId ->
             prefs.temperatureUnit = if (checkedId == binding.radioCelsius.id) "C" else "F"
         }
+        setupWidgetItems()
+    }
+
+    /** What the home-screen widgets show: ticked details, in a fixed order. */
+    private fun setupWidgetItems() {
+        val parent = binding.radioLiveDesign.parent as? ViewGroup ?: return
+        parent.findViewWithTag<View>("widget_items")?.let { parent.removeView(it) }
+        val dp = resources.displayMetrics.density
+        val box = android.widget.LinearLayout(requireContext()).apply {
+            tag = "widget_items"
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(0, (14 * dp).toInt(), 0, 0)
+        }
+        box.addView(android.widget.TextView(requireContext()).apply {
+            text = getString(R.string.wi_title); setTextColor(Color.WHITE); textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        box.addView(android.widget.TextView(requireContext()).apply {
+            text = getString(R.string.wi_note); setTextColor(Color.parseColor("#9BA3B8")); textSize = 12f
+            setPadding(0, (2 * dp).toInt(), 0, (4 * dp).toInt())
+        })
+        com.vanaccess.bms.widget.WidgetItems.ALL.forEach { key ->
+            box.addView(android.widget.CheckBox(requireContext()).apply {
+                text = getString(com.vanaccess.bms.widget.WidgetItems.label(key))
+                setTextColor(Color.WHITE)
+                isChecked = key in prefs.widgetItems
+                setOnCheckedChangeListener { _, on ->
+                    prefs.widgetItems = prefs.widgetItems.toMutableSet().apply { if (on) add(key) else remove(key) }
+                    com.vanaccess.bms.widget.BatteryWidget.refresh(requireContext())
+                }
+            })
+        }
+        parent.addView(box, parent.indexOfChild(binding.radioLiveDesign) + 1)
     }
 
     // ── Victron advertisement keys (inline under each device row) ──────────

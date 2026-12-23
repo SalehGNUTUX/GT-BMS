@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_small_name">نسبة البطارية</string>
+    <string name="widget_large_name">تفاصيل البطارية</string>
+    <string name="widget_small_desc">النسبة، ومتى ينتهي الشحن</string>
+    <string name="widget_large_desc">النسبة والحالة والتفاصيل التي تختارها في الإعدادات</string>
+    <string name="wi_title">الودجت</string>
+    <string name="wi_note">ما يظهر في ودجت الشاشة الرئيسية العريض والكبير. أوقات الشحن تبقى صحيحة وأنت بعيد عن البطارية.</string>
+    <string name="wi_vi">الجهد والتيار</string>
+    <string name="wi_power">القدرة</string>
+    <string name="wi_range">المدى</string>
+    <string name="wi_eta">نهاية الشحن</string>
+    <string name="wi_target">وقت بلوغ النسبة المحددة</string>
+    <string name="wi_target_n">%1$d%%</string>
+    <string name="wi_state">الحالة</string>
+    <string name="wi_remain">المتبقي</string>
+    <string name="wi_delta">فرق الخلايا</string>
+    <string name="wi_temp">الحرارة</string>
+    <string name="wi_time">وقت القراءة</string>
+    <string name="wi_state_old">غير متصل</string>
+    <string name="wi_at">نحو %1$s</string>
+    <string name="wi_was">نحو %1$s (مضى)</string>
+    <string name="stop_away_user">اكتمل بعيداً عن الهاتف، وانتهى حين ضغطت «فصلتُ الشاحن» (%1$s)</string>
+    <string name="stop_away_rate">اكتمل بعيداً عن الهاتف، ونهايته تقديرية من تيار الشحن (نحو %1$s)</string>
+    <string name="rep_away">قبل انقطاع الاتصال</string>
+    <string name="rep_away_val">%1$d%% حتى %2$s، والباقي من عدّاد البطارية</string>
+    <string name="amend_title">اكتمل تقرير الشحن</string>
+    <string name="amend_text">شُحنت من %1$d%% إلى %2$d%%، وانتهى الشحن نحو %3$s.</string>
+</resources>

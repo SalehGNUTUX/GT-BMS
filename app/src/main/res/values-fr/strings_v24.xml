@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_small_name">Niveau de la batterie</string>
+    <string name="widget_large_name">Détails de la batterie</string>
+    <string name="widget_small_desc">Le niveau, et la fin de la charge</string>
+    <string name="widget_large_desc">Niveau, état et les détails choisis dans les réglages</string>
+    <string name="wi_title">Widget</string>
+    <string name="wi_note">Ce que montrent les widgets large et grand de l\'écran d\'accueil. Les heures de charge restent justes loin de la batterie.</string>
+    <string name="wi_vi">Tension et courant</string>
+    <string name="wi_power">Puissance</string>
+    <string name="wi_range">Autonomie</string>
+    <string name="wi_eta">Fin de charge</string>
+    <string name="wi_target">Heure du niveau choisi</string>
+    <string name="wi_target_n">%1$d %%</string>
+    <string name="wi_state">État</string>
+    <string name="wi_remain">Restant</string>
+    <string name="wi_delta">Écart des cellules</string>
+    <string name="wi_temp">Température</string>
+    <string name="wi_time">Heure de la lecture</string>
+    <string name="wi_state_old">Non connectée</string>
+    <string name="wi_at">vers %1$s</string>
+    <string name="wi_was">vers %1$s (passé)</string>
+    <string name="stop_away_user">Terminée hors de portée ; finie quand vous avez appuyé sur « J\'ai débranché » (%1$s)</string>
+    <string name="stop_away_rate">Terminée hors de portée ; fin estimée d\'après le courant de charge (vers %1$s)</string>
+    <string name="rep_away">Avant la perte de liaison</string>
+    <string name="rep_away_val">%1$d %% jusqu\'à %2$s ; le reste d\'après le compteur de la batterie</string>
+    <string name="amend_title">Rapport de charge complété</string>
+    <string name="amend_text">Chargée de %1$d %% à %2$d %%, finie vers %3$s.</string>
+</resources>

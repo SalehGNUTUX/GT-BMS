@@ -438,7 +438,11 @@ class BatteryScreen(
     // View.removeCallbacks then no longer reaches the main queue (this stopped the app 30 s after leaving it)
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val ticker = object : Runnable {
-        override fun run() { updateHeader(); updateGpsWarning(); watchSatellites(); handler.postDelayed(this, 30_000L) }
+        override fun run() {
+            updateHeader(); updateGpsWarning(); watchSatellites()
+            if (staleNow()) lastInfo?.let { renderLive(it) }
+            handler.postDelayed(this, 30_000L)
+        }
     }
 
     // ── Live ─────────────────────────────────────────────────────────────────
@@ -447,6 +451,20 @@ class BatteryScreen(
 
     private fun temp(c: Double): String =
         if (prefs.temperatureUnit == "F") fmt("%.0f°F", c * 9 / 5 + 32) else fmt("%.0f°C", c)
+
+    /** The shown reading is older than a few minutes (the battery is out of reach). */
+    private fun staleNow() = BleService.lastDataMs > 0 && System.currentTimeMillis() - BleService.lastDataMs > com.vanaccess.bms.widget.WidgetItems.STALE_MS
+
+    /** The charge followed by the clock: when it reaches the chosen level and its end. */
+    private fun awayPlanText(): String {
+        val plan = com.vanaccess.bms.reports.ChargePlan.fromJson(prefs.chargePlan)?.takeIf { !prefs.chargePlanDone } ?: return ""
+        val now = System.currentTimeMillis()
+        val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+        fun at(ms: Long) = ctx.getString(if (ms > now) R.string.wi_at else R.string.wi_was, hm.format(java.util.Date(ms)))
+        return com.vanaccess.bms.text.Bidi.join(
+            plan.targetAt?.takeIf { plan.targetSoc in 1..99 }?.let { ctx.getString(R.string.wi_target_n, plan.targetSoc) + " " + at(it) },
+            ctx.getString(R.string.wi_eta) + " " + at(plan.fullAt))
+    }
 
     private fun renderLive(info: BmsBasicInfo) {
         val regen = com.vanaccess.bms.reports.SessionRecorder.regen(info.current)
@@ -499,6 +517,8 @@ class BatteryScreen(
                 ctx.getString(if (charging) R.string.time_to_full else R.string.time_to_empty, dur(h))
             } ?: ""
         }
+        // Out of reach: a countdown from an old reading would be wrong; the plan's clock times stay right
+        if (staleNow()) b.tvTimeLeft.text = if (charging) awayPlanText() else ""
 
         // Metric tiles
         val delta = if (lastCells.size > 1) ((lastCells.max() - lastCells.min()) * 1000).toInt() else null

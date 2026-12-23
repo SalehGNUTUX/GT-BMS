@@ -134,6 +134,23 @@ object AdviceText {
         com.vanaccess.bms.data.NotifLog.add(ctx, ctx.getString(R.string.chg_stop_title), text)
     }
 
+    /** A charge followed out of range was completed when the battery answered again. */
+    fun notifyAmended(ctx: Context, s: Session) {
+        if (!AppPreferences(ctx).notifySessionSummary) return
+        ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL_QUIET, ctx.getString(R.string.chg_stop_channel), NotificationManager.IMPORTANCE_LOW))
+        val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(s.endMs))
+        val text = ctx.getString(R.string.amend_text, s.i("soc_start"), s.i("soc_end"), hm) + "\n" +
+            ctx.getString(if (s.data.optString("amended") == "user") R.string.stop_away_user else R.string.stop_away_rate, hm)
+        val open = PendingIntent.getActivity(ctx, 51, Intent(ctx, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(ctx, CHANNEL_QUIET).setSmallIcon(R.drawable.ic_battery)
+            .setContentTitle(ctx.getString(R.string.amend_title)).setContentText(text.substringBefore('\n'))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build()
+        try { ctx.getSystemService(NotificationManager::class.java).notify(4016, n) } catch (_: SecurityException) {}
+        com.vanaccess.bms.data.NotifLog.add(ctx, ctx.getString(R.string.amend_title), text)
+    }
+
     fun stopText(ctx: Context, reason: String, alarm: String?, cell: Int, cellV: Double): String = when (reason) {
         "protection" -> if (cell > 0 && (alarm == null || alarm.contains("overvoltage", true)))
             ctx.getString(R.string.stop_protection_cell, cell, cellV)

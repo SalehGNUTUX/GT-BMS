@@ -255,21 +255,28 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putString("live_design", value).apply()
 
     /** Latest reading for the widget / notification. */
-    data class LiveSummary(val soc: Int, val voltage: Double, val current: Double, val rangeKm: Double?, val timeMs: Long)
+    data class LiveSummary(val soc: Int, val voltage: Double, val current: Double, val rangeKm: Double?, val timeMs: Long,
+                           val remainAh: Double = 0.0, val deltaMv: Int? = null, val tempC: Double? = null,
+                           val name: String? = null, val battery: String? = null)
 
     var liveSummary: LiveSummary?
         get() {
             val raw = prefs.getString("live_summary", null) ?: return null
             return try {
                 val o = org.json.JSONObject(raw)
-                LiveSummary(o.getInt("s"), o.getDouble("v"), o.getDouble("i"),
-                    if (o.has("r")) o.getDouble("r") else null, o.getLong("t"))
+                fun d(k: String) = if (o.has(k)) o.getDouble(k) else null
+                LiveSummary(o.getInt("s"), o.getDouble("v"), o.getDouble("i"), d("r"), o.getLong("t"),
+                    o.optDouble("ah", 0.0), if (o.has("dm")) o.getInt("dm") else null, d("tc"),
+                    o.optString("nm").ifBlank { null }, o.optString("bat").ifBlank { null })
             } catch (_: Exception) { null }
         }
         set(value) {
             val o = value?.let {
-                org.json.JSONObject().put("s", it.soc).put("v", it.voltage).put("i", it.current).put("t", it.timeMs)
-                    .apply { it.rangeKm?.let { r -> put("r", r) } }.toString()
+                org.json.JSONObject().put("s", it.soc).put("v", it.voltage).put("i", it.current).put("t", it.timeMs).put("ah", it.remainAh)
+                    .apply {
+                        it.rangeKm?.let { r -> put("r", r) }; it.deltaMv?.let { d -> put("dm", d) }; it.tempC?.let { c -> put("tc", c) }
+                        it.name?.let { n -> put("nm", n) }; it.battery?.let { b -> put("bat", b) }
+                    }.toString()
             }
             prefs.edit().putString("live_summary", o).apply()
         }
@@ -400,6 +407,16 @@ class AppPreferences(context: Context) {
     var chargePlanDone: Boolean
         get() = prefs.getBoolean("charge_plan_done", false)
         set(value) = prefs.edit().putBoolean("charge_plan_done", value).apply()
+
+    /** When the owner last pressed "I unplugged it" (0 = never): ends a charge followed from afar. */
+    var unpluggedAtMs: Long
+        get() = prefs.getLong("unplugged_at", 0L)
+        set(value) = prefs.edit().putLong("unplugged_at", value).apply()
+
+    /** Widget items shown, in order (see widget.WidgetItems). */
+    var widgetItems: Set<String>
+        get() = prefs.getStringSet("widget_items", null) ?: com.vanaccess.bms.widget.WidgetItems.DEFAULT
+        set(value) = prefs.edit().putStringSet("widget_items", value).apply()
 
     /** The monitoring service runs (false only when it was stopped on purpose). */
     var monitoring: Boolean

@@ -197,6 +197,10 @@ class BleService : LifecycleService() {
             com.vanaccess.bms.ui.AdviceText.notifySession(this, it)
             if (it.type == com.vanaccess.bms.reports.Session.TYPE_CHARGE) loadChargeLearn()
         }
+        recorder.onAmended = {
+            log("amended charge ${it.i("amended_from_soc")}-${it.i("soc_end")}% ${it.data.optString("amended")}")
+            com.vanaccess.bms.ui.AdviceText.notifyAmended(this, it)
+        }
         recorder.onChargeStop = {
             // A cut seen on a BMS that doesn't report its limit teaches it
             if (it.reason == com.vanaccess.bms.reports.ChargeWatch.Stop.PROTECTION && it.maxCell > 1 && prefs.bmsCellOvMv == 0 &&
@@ -1956,7 +1960,11 @@ class BleService : LifecycleService() {
         }
         if (now - lastWidgetMs >= 30_000L) {
             lastWidgetMs = now
-            prefs.liveSummary = AppPreferences.LiveSummary(info.soc, info.packVoltage, info.current, range, now)
+            val cells = cellVoltages.value?.takeIf { it.size > 1 }
+            val addr = prefs.selectedDeviceAddress
+            prefs.liveSummary = AppPreferences.LiveSummary(info.soc, info.packVoltage, info.current, range, now,
+                info.remainCapacity, cells?.let { Math.round((it.max() - it.min()) * 1000).toInt() }, info.temperatures.maxOrNull(),
+                prefs.savedBatteries.firstOrNull { it.address == addr }?.name ?: prefs.selectedDeviceName, addr)
             com.vanaccess.bms.widget.BatteryWidget.refresh(this)
         }
     }
