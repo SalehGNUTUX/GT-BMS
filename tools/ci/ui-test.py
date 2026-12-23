@@ -97,7 +97,14 @@ def draw(*dots):
     time.sleep(2)
 
 
-def start(): sh(f"am start -n {PKG}/com.vanaccess.bms.ui.MainActivity"); time.sleep(6)
+def start():
+    sh(f"am start -n {PKG}/com.vanaccess.bms.ui.MainActivity"); time.sleep(6)
+    # A slow emulator may say another app (the launcher) is not responding, over ours
+    for _ in range(3):
+        n = nodes()
+        if not any("isn't responding" in x.get("text", "") for x in n): break
+        w = [x for x in n if x.get("text") == "Wait"]
+        if w: a = box(w[0]); sh(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); time.sleep(3)
 def stop(): sh(f"am force-stop {PKG}")
 
 
